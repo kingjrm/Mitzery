@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { WaxSeal } from "@/components/ui/DangoMark";
+import { MitzukiBubbleTitle } from "@/components/ui/MitzukiBubbleTitle";
 
 interface HeroSectionProps {
   greeting: string;
@@ -105,14 +106,12 @@ export function HeroSection({
           </span>
         </div>
 
-        {/* Mega Magazine Wordmark — positioned high & wide so every letter of MITZUKI is readable */}
+        {/* Mega Glossy Bubble Wordmark — matching MITZ font & purple-lavender color across all letters */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[76px] sm:top-[78px] z-10 flex justify-center select-none overflow-hidden px-2"
+          className="pointer-events-none absolute inset-x-0 top-[68px] sm:top-[64px] z-10 flex justify-center select-none overflow-visible px-3"
         >
-          <span className="font-display text-[clamp(4.2rem,15.5vw,13.5rem)] uppercase leading-[0.84] tracking-[0.06em] text-obsidian">
-            MITZUKI
-          </span>
+          <MitzukiBubbleTitle className="h-auto w-[96vw] max-w-[980px]" />
         </div>
 
         {/* Centered Portrait — sized so the crown subtly overlaps the wordmark while keeping MITZUKI readable */}

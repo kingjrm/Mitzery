@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
   Anton,
+  DynaPuff,
   Noto_Serif_JP,
   Space_Grotesk,
   Space_Mono,
@@ -12,6 +13,13 @@ const anton = Anton({
   subsets: ["latin"],
   weight: "400",
   variable: "--font-anton",
+  display: "swap",
+});
+
+const dynaPuff = DynaPuff({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-dynapuff",
   display: "swap",
 });
 
@@ -103,7 +111,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anton.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
+      className={`${anton.variable} ${dynaPuff.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
     >
       <body className="min-h-screen bg-obsidian text-paper font-sans antialiased">
         <div
