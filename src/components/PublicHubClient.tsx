@@ -30,15 +30,21 @@ function findActivePopup(
   announcements: PublicAnnouncement[]
 ): PublicAnnouncement | null {
   const now = Date.now();
-  return (
-    announcements.find((a) => {
-      if (!a.showAsPopup) return false;
-      if (a.popupExpiresAt && new Date(a.popupExpiresAt).getTime() <= now) {
-        return false;
-      }
-      return true;
-    }) ?? null
+  const eligible = announcements.filter((a) => {
+    if (!a.showAsPopup) return false;
+    if (a.popupExpiresAt && new Date(a.popupExpiresAt).getTime() <= now) {
+      return false;
+    }
+    return true;
+  });
+
+  if (eligible.length === 0) return null;
+
+  // Always show the most recently pushed/updated live popup first
+  eligible.sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
+  return eligible[0];
 }
 
 function getPopupToken(a: PublicAnnouncement): string {

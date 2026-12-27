@@ -188,7 +188,7 @@ export function CommunitySection({
                         <img
                           src={item.imageUrl}
                           alt={item.title}
-                          className="max-h-60 w-full object-cover"
+                          className="block max-h-64 w-full object-contain bg-obsidian"
                         />
                       </div>
                     )}

@@ -44,7 +44,7 @@ export function LiveAnnouncementPopup({
                   ? "14px 14px 0px #e14d8c"
                   : "14px 14px 0px #7c3aed",
             }}
-            className="relative w-full max-w-lg overflow-hidden border-2 border-obsidian bg-paper text-obsidian"
+            className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto border-2 border-obsidian bg-paper text-obsidian"
           >
             {/* Accent Top Dispatch Bar */}
             <div
@@ -85,12 +85,12 @@ export function LiveAnnouncementPopup({
 
             {/* Optional Uploaded / Linked Picture */}
             {announcement.imageUrl && (
-              <div className="relative max-h-[260px] w-full overflow-hidden border-b-2 border-obsidian bg-obsidian">
+              <div className="relative w-full overflow-hidden border-b-2 border-obsidian bg-obsidian">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={announcement.imageUrl}
                   alt={announcement.title}
-                  className="h-full max-h-[260px] w-full object-cover"
+                  className="block max-h-[320px] w-full object-contain bg-obsidian"
                 />
               </div>
             )}
