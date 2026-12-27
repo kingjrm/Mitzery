@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-washi: #f4ede4;
+  --color-parchment: #ebe1d3;
+  --color-paper-line: #cfc2b1;
+  --color-sumi: #1a1716;
+  --color-lacquer: #231e1c;
+  --color-cedar: #2f2825;
+  --color-ink-line: #3b322e;
+  --color-crimson: #b8424a;
+  --color-crimson-deep: #8f2d34;
+  --color-sakura: #e2b5b8;
+  --color-matcha: #4f6b4e;
+  --color-matcha-soft: #b8c7ae;
+  --color-amber: #c48a3a;
+  --color-amber-soft: #e6c68f;
+  --color-muted-light: #645850;
+  --color-muted-dark: #b6a89c;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-jp: var(--font-shippori-mincho), Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-dark: #1a1716;
+  --bg-light: #f4ede4;
+  --ink-dark: #1a1716;
+  --ink-light: #f4ede4;
+  --accent-crimson: #b8424a;
+  --accent-matcha: #4f6b4e;
+  --accent-amber: #c48a3a;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--ink-light);
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: #b8424a;
+  color: #f4ede4;
+}
+
+/* Subtle organic rice-paper texture overlay (static SVG noise, zero blur/glow) */
+.paper-grain-dark {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+.paper-grain-light {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+}
+
+/* Delicate ruled writing stationery for the confession letter */
+.stationery-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    rgba(100, 88, 80, 0.2) 31px,
+    rgba(100, 88, 80, 0.2) 32px
+  );
+  line-height: 32px;
+}
+
+/* Tactile hanko-style stamp outline */
+.hanko-stamp {
+  font-family: var(--font-shippori-mincho), Georgia, serif;
+  border: 1.5px solid currentColor;
+  letter-spacing: 0.08em;
+}
+
+/* Perforated ticket edge */
+.ticket-notch-left,
+.ticket-notch-right {
+  position: relative;
+}
+
+.ticket-notch-left::before,
+.ticket-notch-right::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  transform: translateY(-50%);
+  background-color: #1a1716;
+  border: 1px solid #3b322e;
+}
+
+.ticket-notch-left::before {
+  left: -8px;
+}
+
+.ticket-notch-right::after {
+  right: -8px;
+}
+
+/* Vertical Japanese editorial text */
+.writing-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Focus-visible clarity */
+*:focus-visible {
+  outline: 2px solid #c48a3a;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1716;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3b322e;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #645850;
+}

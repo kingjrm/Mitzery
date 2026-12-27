@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AnnouncementKind {
+  ANNOUNCEMENT
+  EVENT
+}
+
+enum SocialPlatform {
+  DISCORD
+  INSTAGRAM
+  TIKTOK
+  TIP_BOX
+  FORM
+  YOUTUBE
+  TWITCH
+  OTHER
+}
+
+model Owner {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  displayName   String         @default("Mitzuki")
+  passwordHash  String
+  role          String         @default("OWNER")
+  lastLoginAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  announcements Announcement[]
+  socialLinks   SocialLink[]
+  siteSettings  SiteSetting[]
+}
+
+model StorySubmission {
+  id            String   @id @default(cuid())
+  referenceCode String   @unique
+  codename      String   @db.VarChar(80)
+  story         String   @db.Text
+  contentHash   String?  @db.VarChar(64)
+  isRead        Boolean  @default(false)
+  isFeatured    Boolean  @default(false)
+  isArchived    Boolean  @default(false)
+  adminNotes    String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([createdAt(sort: Desc)])
+  @@index([isRead, isArchived])
+  @@index([isFeatured, isArchived])
+  @@index([contentHash, createdAt])
+}
+
+model Announcement {
+  id            String           @id @default(cuid())
+  title         String           @db.VarChar(140)
+  body          String           @db.Text
+  kind          AnnouncementKind @default(ANNOUNCEMENT)
+  eventDate     DateTime?
+  eventLocation String?          @db.VarChar(140)
+  isPublished   Boolean          @default(true)
+  isPinned      Boolean          @default(false)
+  sortOrder     Int              @default(0)
+  authorId      String?
+  author        Owner?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([isPublished, isPinned, sortOrder, createdAt(sort: Desc)])
+}
+
+model SocialLink {
+  id          String         @id @default(cuid())
+  platform    SocialPlatform @default(OTHER)
+  label       String         @db.VarChar(80)
+  handle      String?        @db.VarChar(80)
+  description String?        @db.VarChar(220)
+  url         String         @db.VarChar(500)
+  isVisible   Boolean        @default(true)
+  sortOrder   Int            @default(0)
+  updatedById String?
+  updatedBy   Owner?         @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([platform, url])
+  @@index([isVisible, sortOrder])
+}
+
+model SiteSetting {
+  id                       String   @id @default("default")
+  submissionsEnabled       Boolean  @default(true)
+  submissionsPausedMessage String   @default("The midnight mailbox is resting right now. Check back soon or drop by Discord, lovely dangos.") @db.Text
+  heroGreeting             String   @default("Hi, lovely dangos!") @db.VarChar(120)
+  bannerMessage            String?  @db.VarChar(240)
+  maxStoryLength           Int      @default(5000)
+  updatedById              String?
+  updatedBy                Owner?   @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt                DateTime @updatedAt
+}
+
+model RateLimitBucket {
+  keyHash String   @id @db.VarChar(64)
+  count   Int      @default(0)
+  resetAt DateTime
+
+  @@index([resetAt])
+}
