@@ -1,11 +1,11 @@
-import { DangoMark } from "@/components/ui/DangoMark";
+import { ElectroCrest } from "@/components/ui/DangoMark";
 
 export default function Loading() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-sumi text-washi paper-grain-dark">
-      <DangoMark className="h-10 w-10 animate-pulse" withFrame />
-      <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.24em] text-amber-soft">
-        Lighting the lantern...
+    <div className="flex min-h-screen flex-col items-center justify-center bg-obsidian text-paper">
+      <ElectroCrest className="h-12 w-12 text-electro-glow animate-pulse" />
+      <p className="mt-5 font-mono text-[11px] font-bold uppercase tracking-[0.26em] text-gold">
+        CHANNELING ELECTRO...
       </p>
     </div>
   );

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { DangoMark } from "./DangoMark";
+import { ElectroCrest } from "./DangoMark";
 
-const SESSION_KEY = "mitzuki_intro_seen_v1";
+const SESSION_KEY = "mitzuki_electro_intro_v2";
 
 export function IntroCurtain() {
   const prefersReduced = useReducedMotion();
@@ -32,7 +32,7 @@ export function IntroCurtain() {
     try {
       window.sessionStorage.setItem(SESSION_KEY, "1");
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }
 
@@ -41,41 +41,49 @@ export function IntroCurtain() {
       {visible && (
         <motion.div
           role="dialog"
-          aria-label="Opening Mitzuki's midnight corner"
+          aria-label="Entering Mitzuki Electro Archive"
           onClick={dismiss}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[80] flex cursor-pointer items-center justify-center bg-sumi paper-grain-dark"
+          transition={{ duration: 0.42, ease: [0.76, 0, 0.24, 1] }}
+          className="fixed inset-0 z-[95] flex cursor-pointer items-center justify-center bg-obsidian overflow-hidden"
         >
-          {/* Left shoji-inspired sliding panel */}
+          {/* Upper split shutter */}
           <motion.div
-            initial={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
-            className="absolute inset-y-0 left-0 w-1/2 border-r border-ink-line bg-sumi"
+            initial={{ y: 0 }}
+            exit={{ y: "-100%" }}
+            transition={{ duration: 0.52, ease: [0.76, 0, 0.24, 1] }}
+            className="absolute inset-x-0 top-0 h-1/2 border-b border-electro-bright/40 bg-obsidian"
           />
-          {/* Right shoji-inspired sliding panel */}
+          {/* Lower split shutter */}
           <motion.div
-            initial={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
-            className="absolute inset-y-0 right-0 w-1/2 border-l border-ink-line bg-sumi"
+            initial={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.52, ease: [0.76, 0, 0.24, 1] }}
+            className="absolute inset-x-0 bottom-0 h-1/2 border-t border-electro-bright/40 bg-obsidian"
+          />
+
+          {/* Horizontal Electro Laser Slash */}
+          <div
+            aria-hidden="true"
+            className="animate-laser-scan absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-electro-bright shadow-[0_0_24px_#a855f7]"
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.05 }}
+            transition={{ duration: 0.35 }}
             className="relative z-10 flex flex-col items-center gap-4 text-center px-6"
           >
-            <DangoMark className="h-10 w-10" withFrame />
-            <p className="font-jp text-xs tracking-[0.35em] text-amber-soft/90">
-              月夜の手紙箱
-            </p>
-            <p className="font-display text-2xl sm:text-3xl italic text-washi tracking-tight">
-              mitzuki.exe
+            <ElectroCrest className="h-12 w-12 text-electro-glow" />
+            <div className="flex items-baseline gap-2 font-display text-4xl sm:text-5xl uppercase tracking-[0.04em] text-paper">
+              <span>MITZUKI</span>
+              <span className="text-electro-bright">//</span>
+              <span className="text-gold">EXE</span>
+            </div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-ash">
+              永遠の怪談 · DANGO ARCHIVE
             </p>
           </motion.div>
         </motion.div>

@@ -7,6 +7,7 @@ import type {
   PublicSocialLink,
 } from "@/lib/site-data";
 import { IntroCurtain } from "@/components/ui/IntroCurtain";
+import { ElectroCursor } from "@/components/ui/ElectroCursor";
 import { OmikujiModal } from "@/components/ui/OmikujiEasterEgg";
 import { Navbar } from "@/components/sections/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
@@ -39,6 +40,7 @@ export function PublicHubClient({
 
   return (
     <>
+      <ElectroCursor />
       <IntroCurtain />
       <Navbar bannerMessage={settings.bannerMessage} />
       <main>

@@ -1,59 +1,60 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Fraunces,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-  Shippori_Mincho,
+  Anton,
+  Noto_Serif_JP,
+  Space_Grotesk,
+  Space_Mono,
 } from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 
-const fraunces = Fraunces({
+const anton = Anton({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  weight: "400",
+  variable: "--font-anton",
   display: "swap",
-  axes: ["SOFT", "WONK", "opsz"],
 });
 
-const shipporiMincho = Shippori_Mincho({
+const notoSerifJp = Noto_Serif_JP({
+  subsets: ["latin"],
+  weight: ["700", "900"],
+  variable: "--font-noto-jp",
+  display: "swap",
+});
+
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-space-mono",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-shippori-mincho",
-  display: "swap",
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains",
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+  "https://mitzuki-hub.onrender.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Mitzuki (@mitzuki.exe) — The Dango Lantern & Mitztery Confession",
-    template: "%s · Mitzuki (@mitzuki.exe)",
+    default: "MITZUKI // EXE — Dango Archive & Mitztery Confession",
+    template: "%s · MITZUKI // EXE",
   },
   description:
-    "Step inside Mitzuki's cozy midnight corner for the Dango community. Explore socials, Discord gatherings, and drop your anonymous spooky story inside the Mitztery Confession mailbox.",
+    "Enter Mitzuki's Electro-shrine hub for the Dango community. Explore socials, Discord gatherings, and seal your anonymous story inside the Mitztery Confession archive.",
   keywords: [
     "Mitzuki",
     "mitzuki.exe",
+    "Raiden Shogun",
     "Dango community",
     "Mitztery Confession",
     "anonymous spooky stories",
-    "storytelling",
     "cosplay",
   ],
   authors: [{ name: "Mitzuki", url: "https://www.tiktok.com/@mitzuki.exe" }],
@@ -62,25 +63,25 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    siteName: "Mitzuki (@mitzuki.exe)",
-    title: "Mitzuki (@mitzuki.exe) — Cozy Midnight Stories & Dango Hub",
+    siteName: "MITZUKI // EXE",
+    title: "MITZUKI // EXE — Electro Shrine & Mitztery Confession",
     description:
-      "Leave an anonymous spooky confession in the midnight mailbox, meet the Dango community, and find every corner where Mitzuki hangs out.",
+      "Seal an anonymous spooky confession inside the midnight Electro mailbox, join the Dango community, and explore every corner of @mitzuki.exe.",
     images: [
       {
-        url: "/images/og-banner.jpg",
-        width: 1200,
-        height: 675,
-        alt: "Mitzuki's moonlit Japanese lantern and sanshoku dango",
+        url: "/images/shogun-mailbox.jpg",
+        width: 900,
+        height: 1200,
+        alt: "Mitzuki Electro torii gate and shrine confession mailbox",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mitzuki (@mitzuki.exe) — Mitztery Confession & Dango Hub",
+    title: "MITZUKI // EXE — Mitztery Confession & Dango Archive",
     description:
-      "Anonymous spooky confessions, late-night storytelling, and community gatherings for the lovely dangos.",
-    images: ["/images/og-banner.jpg"],
+      "Anonymous confessions, spooky threads, and Raiden-inspired Electro aesthetics for the lovely dangos.",
+    images: ["/images/shogun-mailbox.jpg"],
   },
   robots: {
     index: true,
@@ -89,7 +90,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1A1716",
+  themeColor: "#0D0A14",
   width: "device-width",
   initialScale: 1,
 };
@@ -102,9 +103,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${shipporiMincho.variable} ${jakarta.variable} ${jetbrains.variable}`}
+      className={`${anton.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
     >
-      <body className="min-h-screen bg-sumi text-washi font-sans antialiased">
+      <body className="min-h-screen bg-obsidian text-paper font-sans antialiased">
+        <div
+          aria-hidden="true"
+          className="dot-grain-overlay fixed inset-0 z-[90] opacity-75"
+        />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
