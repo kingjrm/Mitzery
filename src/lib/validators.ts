@@ -49,6 +49,43 @@ export const announcementInputSchema = z.object({
   eventLocation: z.string().trim().max(140).optional().nullable(),
   isPublished: z.boolean().optional().default(true),
   isPinned: z.boolean().optional().default(false),
+  showAsPopup: z.boolean().optional().default(false),
+  ctaLabel: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  ctaUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (value) => {
+        if (!value) return true;
+        try {
+          const parsed = new URL(value);
+          return parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+          return false;
+        }
+      },
+      { message: "CTA URL must start with https:// or http://" }
+    ),
+  popupExpiresAt: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => {
+      if (!v) return null;
+      const d = new Date(v);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }),
   sortOrder: z.number().int().min(0).max(9999).optional().default(0),
 });
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { socialLinkInputSchema } from "@/lib/validators";
+import { publishSiteUpdate } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
         updatedById: session.user.id,
       },
     });
+    publishSiteUpdate("socials_updated");
     return NextResponse.json({ socialLink }, { status: 201 });
   } catch (err) {
     const prismaErr = err as { code?: string };

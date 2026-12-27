@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { siteSettingsPatchSchema } from "@/lib/validators";
+import { publishSiteUpdate } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export async function GET() {
     },
   });
 
+  publishSiteUpdate("settings_updated");
   return NextResponse.json({ settings });
 }
 
@@ -67,5 +69,6 @@ export async function PATCH(req: NextRequest) {
     },
   });
 
+  publishSiteUpdate("settings_updated");
   return NextResponse.json({ settings });
 }

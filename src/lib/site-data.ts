@@ -13,11 +13,16 @@ export interface PublicAnnouncement {
   id: string;
   title: string;
   body: string;
-  kind: "ANNOUNCEMENT" | "EVENT";
+  kind: "ANNOUNCEMENT" | "EVENT" | "GIVEAWAY";
   eventDate: string | null;
   eventLocation: string | null;
   isPinned: boolean;
+  showAsPopup: boolean;
+  ctaLabel: string | null;
+  ctaUrl: string | null;
+  popupExpiresAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface PublicSocialLink {
@@ -110,7 +115,12 @@ export async function getPublicSiteData(): Promise<{
           eventDate: true,
           eventLocation: true,
           isPinned: true,
+          showAsPopup: true,
+          ctaLabel: true,
+          ctaUrl: true,
+          popupExpiresAt: true,
           createdAt: true,
+          updatedAt: true,
         },
       }),
       prisma.socialLink.findMany({
@@ -146,7 +156,12 @@ export async function getPublicSiteData(): Promise<{
         eventDate: item.eventDate ? item.eventDate.toISOString() : null,
         eventLocation: item.eventLocation,
         isPinned: item.isPinned,
+        showAsPopup: item.showAsPopup,
+        ctaLabel: item.ctaLabel,
+        ctaUrl: item.ctaUrl,
+        popupExpiresAt: item.popupExpiresAt ? item.popupExpiresAt.toISOString() : null,
         createdAt: item.createdAt.toISOString(),
+        updatedAt: item.updatedAt.toISOString(),
       })),
       socialLinks:
         socialRows.length > 0 ? socialRows : VERIFIED_FALLBACK_SOCIALS,

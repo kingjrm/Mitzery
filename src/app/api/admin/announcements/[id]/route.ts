@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { announcementInputSchema } from "@/lib/validators";
+import { publishSiteUpdate } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,10 @@ export async function PATCH(
       where: { id },
       data: parsed.data,
     });
+    publishSiteUpdate(
+      "announcements_updated",
+      announcement.isPublished && announcement.showAsPopup ? announcement.id : null
+    );
     return NextResponse.json({ announcement });
   } catch {
     return NextResponse.json(
@@ -56,6 +61,7 @@ export async function DELETE(
   const { id } = await context.params;
   try {
     await prisma.announcement.delete({ where: { id } });
+    publishSiteUpdate("announcements_updated", null);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json(

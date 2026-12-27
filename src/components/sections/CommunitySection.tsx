@@ -43,6 +43,7 @@ export function CommunitySection({
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const events = announcements.filter((a) => a.kind === "EVENT");
+  const giveaways = announcements.filter((a) => a.kind === "GIVEAWAY");
   const notices = announcements.filter((a) => a.kind === "ANNOUNCEMENT");
 
   return (
@@ -142,15 +143,23 @@ export function CommunitySection({
               </div>
             ) : (
               <div className="divide-y-2 divide-obsidian/15">
-                {[...events, ...notices].map((item) => (
+                {[...giveaways, ...events, ...notices].map((item) => (
                   <article key={item.id} className="py-5">
                     <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em]">
                       <span
-                        className={`px-2 py-0.5 text-paper ${
-                          item.kind === "EVENT" ? "bg-sakura" : "bg-electro"
+                        className={`px-2 py-0.5 ${
+                          item.kind === "GIVEAWAY"
+                            ? "bg-gold text-obsidian"
+                            : item.kind === "EVENT"
+                              ? "bg-sakura text-paper"
+                              : "bg-electro text-paper"
                         }`}
                       >
-                        {item.kind === "EVENT" ? "EVENT" : "NOTICE"}
+                        {item.kind === "GIVEAWAY"
+                          ? "GIVEAWAY"
+                          : item.kind === "EVENT"
+                            ? "EVENT"
+                            : "NOTICE"}
                       </span>
                       {item.isPinned && (
                         <span className="bg-obsidian px-2 py-0.5 text-gold">

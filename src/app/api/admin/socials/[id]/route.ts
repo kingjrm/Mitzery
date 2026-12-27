@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { socialLinkInputSchema } from "@/lib/validators";
+import { publishSiteUpdate } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function PATCH(
         updatedById: session.user.id,
       },
     });
+    publishSiteUpdate("socials_updated");
     return NextResponse.json({ socialLink });
   } catch {
     return NextResponse.json(
@@ -59,6 +61,7 @@ export async function DELETE(
   const { id } = await context.params;
   try {
     await prisma.socialLink.delete({ where: { id } });
+    publishSiteUpdate("socials_updated");
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json(

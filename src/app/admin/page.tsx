@@ -11,7 +11,11 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  const [stories, unreadCount, totalCount, featuredCount, archivedCount, announcements, socialLinks, settings] =
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+  sevenDaysAgo.setHours(0, 0, 0, 0);
+
+  const [stories, recentTimestamps, unreadCount, totalCount, featuredCount, archivedCount, announcements, socialLinks, settings] =
     await Promise.all([
       prisma.storySubmission.findMany({
         where: { isArchived: false },
@@ -28,6 +32,10 @@ export default async function AdminPage() {
           createdAt: true,
           updatedAt: true,
         },
+      }),
+      prisma.storySubmission.findMany({
+        where: { createdAt: { gte: sevenDaysAgo } },
+        select: { createdAt: true },
       }),
       prisma.storySubmission.count({ where: { isRead: false, isArchived: false } }),
       prisma.storySubmission.count({ where: { isArchived: false } }),
@@ -53,6 +61,18 @@ export default async function AdminPage() {
       }),
     ]);
 
+  const dailyBuckets: { label: string; count: number }[] = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("en-US", { weekday: "short" });
+    const count = recentTimestamps.filter(
+      (r) => r.createdAt.toISOString().slice(0, 10) === key
+    ).length;
+    dailyBuckets.push({ label, count });
+  }
+
   return (
     <AdminDashboardClient
       ownerName={session.user.name || "Mitzuki"}
@@ -67,9 +87,11 @@ export default async function AdminPage() {
         featured: featuredCount,
         archived: archivedCount,
       }}
+      dailyActivity={dailyBuckets}
       initialAnnouncements={announcements.map((a) => ({
         ...a,
         eventDate: a.eventDate ? a.eventDate.toISOString() : null,
+        popupExpiresAt: a.popupExpiresAt ? a.popupExpiresAt.toISOString() : null,
         createdAt: a.createdAt.toISOString(),
         updatedAt: a.updatedAt.toISOString(),
       }))}

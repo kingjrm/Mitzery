@@ -10,6 +10,7 @@ datasource db {
 enum AnnouncementKind {
   ANNOUNCEMENT
   EVENT
+  GIVEAWAY
 }
 
 enum SocialPlatform {
@@ -57,21 +58,26 @@ model StorySubmission {
 }
 
 model Announcement {
-  id            String           @id @default(cuid())
-  title         String           @db.VarChar(140)
-  body          String           @db.Text
-  kind          AnnouncementKind @default(ANNOUNCEMENT)
-  eventDate     DateTime?
-  eventLocation String?          @db.VarChar(140)
-  isPublished   Boolean          @default(true)
-  isPinned      Boolean          @default(false)
-  sortOrder     Int              @default(0)
-  authorId      String?
-  author        Owner?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  id             String           @id @default(cuid())
+  title          String           @db.VarChar(140)
+  body           String           @db.Text
+  kind           AnnouncementKind @default(ANNOUNCEMENT)
+  eventDate      DateTime?
+  eventLocation  String?          @db.VarChar(140)
+  isPublished    Boolean          @default(true)
+  isPinned       Boolean          @default(false)
+  showAsPopup    Boolean          @default(false)
+  ctaLabel       String?          @db.VarChar(60)
+  ctaUrl         String?          @db.VarChar(500)
+  popupExpiresAt DateTime?
+  sortOrder      Int              @default(0)
+  authorId       String?
+  author         Owner?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@index([isPublished, isPinned, sortOrder, createdAt(sort: Desc)])
+  @@index([isPublished, showAsPopup, updatedAt(sort: Desc)])
 }
 
 model SocialLink {
