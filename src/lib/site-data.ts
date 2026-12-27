@@ -18,6 +18,7 @@ export interface PublicAnnouncement {
   eventLocation: string | null;
   isPinned: boolean;
   showAsPopup: boolean;
+  imageUrl: string | null;
   ctaLabel: string | null;
   ctaUrl: string | null;
   popupExpiresAt: string | null;
@@ -116,6 +117,7 @@ export async function getPublicSiteData(): Promise<{
           eventLocation: true,
           isPinned: true,
           showAsPopup: true,
+          imageUrl: true,
           ctaLabel: true,
           ctaUrl: true,
           popupExpiresAt: true,
@@ -157,6 +159,7 @@ export async function getPublicSiteData(): Promise<{
         eventLocation: item.eventLocation,
         isPinned: item.isPinned,
         showAsPopup: item.showAsPopup,
+        imageUrl: item.imageUrl,
         ctaLabel: item.ctaLabel,
         ctaUrl: item.ctaUrl,
         popupExpiresAt: item.popupExpiresAt ? item.popupExpiresAt.toISOString() : null,

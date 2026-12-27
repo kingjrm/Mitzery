@@ -182,7 +182,17 @@ export function CommunitySection({
                     <h4 className="mt-2 font-display text-2xl uppercase text-obsidian">
                       {item.title}
                     </h4>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-ink whitespace-pre-line">
+                    {item.imageUrl && (
+                      <div className="mt-3 max-w-md overflow-hidden border-2 border-obsidian bg-obsidian">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="max-h-60 w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <p className="mt-2 text-sm leading-relaxed text-slate-ink whitespace-pre-line">
                       {item.body}
                     </p>
                   </article>

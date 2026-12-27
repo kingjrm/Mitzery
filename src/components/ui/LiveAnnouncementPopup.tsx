@@ -83,6 +83,18 @@ export function LiveAnnouncementPopup({
               </button>
             </div>
 
+            {/* Optional Uploaded / Linked Picture */}
+            {announcement.imageUrl && (
+              <div className="relative max-h-[260px] w-full overflow-hidden border-b-2 border-obsidian bg-obsidian">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={announcement.imageUrl}
+                  alt={announcement.title}
+                  className="h-full max-h-[260px] w-full object-cover"
+                />
+              </div>
+            )}
+
             {/* Body */}
             <div className="relative p-6 sm:p-8">
               <div

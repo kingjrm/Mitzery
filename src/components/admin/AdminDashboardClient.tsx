@@ -16,6 +16,7 @@ import {
   Eye,
   EyeOff,
   Gift,
+  ImagePlus,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -57,6 +58,7 @@ export interface AdminAnnouncement {
   isPublished: boolean;
   isPinned: boolean;
   showAsPopup: boolean;
+  imageUrl: string | null;
   ctaLabel: string | null;
   ctaUrl: string | null;
   popupExpiresAt: string | null;
@@ -123,6 +125,7 @@ const EMPTY_ANN_FORM = {
   isPublished: true,
   isPinned: false,
   showAsPopup: true,
+  imageUrl: "",
   ctaLabel: "",
   ctaUrl: "",
   popupExpiresAt: "",
@@ -173,6 +176,65 @@ export function AdminDashboardClient({
   );
   const [annForm, setAnnForm] = useState(EMPTY_ANN_FORM);
   const [savingAnn, setSavingAnn] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
+
+  async function handleImageFile(file: File | undefined) {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      flashToast("Please upload a PNG, JPG, WebP, or GIF image.");
+      return;
+    }
+
+    setProcessingImage(true);
+    try {
+      // Keep GIFs animated as-is if small enough
+      if (file.type === "image/gif") {
+        if (file.size > 1_100_000) {
+          flashToast("GIF must be under 1.1 MB.");
+          return;
+        }
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error("Read failed"));
+          reader.readAsDataURL(file);
+        });
+        setAnnForm((p) => ({ ...p, imageUrl: dataUrl }));
+        flashToast("GIF attached!");
+        return;
+      }
+
+      // Compress PNG/JPG/WebP cleanly so Render PostgreSQL stays fast
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error("Invalid image"));
+          el.src = String(reader.result);
+        };
+        reader.onerror = () => reject(new Error("Read failed"));
+        reader.readAsDataURL(file);
+      });
+
+      const maxWidth = 1200;
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas unavailable");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const compressed = canvas.toDataURL("image/webp", 0.82);
+      setAnnForm((p) => ({ ...p, imageUrl: compressed }));
+      flashToast("Picture attached & optimized!");
+    } catch {
+      flashToast("Could not process that image. Try another file.");
+    } finally {
+      setProcessingImage(false);
+    }
+  }
 
   // Socials state
   const [socials, setSocials] = useState<AdminSocialLink[]>(initialSocials);
@@ -390,6 +452,7 @@ export function AdminDashboardClient({
           isPublished: annForm.isPublished,
           isPinned: annForm.isPinned,
           showAsPopup: annForm.showAsPopup,
+          imageUrl: annForm.imageUrl || null,
           ctaLabel: annForm.ctaLabel || null,
           ctaUrl: annForm.ctaUrl || null,
           popupExpiresAt: annForm.popupExpiresAt || null,
@@ -1366,6 +1429,59 @@ export function AdminDashboardClient({
                   />
                 </div>
 
+                <div>
+                  <label className="block font-mono text-[10px] font-bold uppercase text-gold">
+                    Picture / Giveaway Banner (optional)
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 border border-gold bg-obsidian px-3.5 py-2 font-mono text-[11px] font-bold uppercase text-gold hover:bg-gold hover:text-obsidian transition-colors">
+                      {processingImage ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ImagePlus className="h-3.5 w-3.5" />
+                      )}
+                      <span>{processingImage ? "Optimizing..." : "Upload Image"}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="sr-only"
+                        disabled={processingImage}
+                        onChange={(e) => {
+                          void handleImageFile(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {annForm.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setAnnForm((p) => ({ ...p, imageUrl: "" }))}
+                        className="inline-flex items-center gap-1 border border-sakura/50 px-3 py-2 font-mono text-[11px] uppercase text-sakura-soft hover:bg-sakura hover:text-paper"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={
+                      annForm.imageUrl.startsWith("data:")
+                        ? ""
+                        : annForm.imageUrl
+                    }
+                    onChange={(e) =>
+                      setAnnForm((p) => ({ ...p, imageUrl: e.target.value }))
+                    }
+                    placeholder={
+                      annForm.imageUrl.startsWith("data:")
+                        ? "Uploaded image attached (paste URL to replace)"
+                        : "Or paste an image URL (https://...)"
+                    }
+                    className="mt-2 w-full border border-electro-line bg-obsidian px-3 py-2 text-xs text-paper"
+                  />
+                </div>
+
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-mono text-[10px] font-bold uppercase text-ash">
@@ -1522,6 +1638,16 @@ export function AdminDashboardClient({
                   >
                     POPUP PREVIEW · {annForm.kind}
                   </div>
+                  {annForm.imageUrl && (
+                    <div className="max-h-48 w-full overflow-hidden border-b-2 border-obsidian bg-obsidian">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={annForm.imageUrl}
+                        alt="Popup preview"
+                        className="max-h-48 w-full object-cover"
+                      />
+                    </div>
+                  )}
                   <div className="p-5">
                     <h3 className="font-display text-2xl uppercase text-obsidian">
                       {annForm.title || "Your Giveaway Title"}
@@ -1602,6 +1728,7 @@ export function AdminDashboardClient({
                                   isPublished: a.isPublished,
                                   isPinned: a.isPinned,
                                   showAsPopup: a.showAsPopup,
+                                  imageUrl: a.imageUrl || "",
                                   ctaLabel: a.ctaLabel || "",
                                   ctaUrl: a.ctaUrl || "",
                                   popupExpiresAt: a.popupExpiresAt
@@ -1622,6 +1749,16 @@ export function AdminDashboardClient({
                             </button>
                           </div>
                         </div>
+                        {a.imageUrl && (
+                          <div className="mt-2 max-w-[200px] overflow-hidden border border-electro-line bg-obsidian">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={a.imageUrl}
+                              alt={a.title}
+                              className="max-h-24 w-full object-cover"
+                            />
+                          </div>
+                        )}
                         <p className="text-xs text-ash whitespace-pre-line">
                           {a.body}
                         </p>

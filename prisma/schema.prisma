@@ -67,6 +67,7 @@ model Announcement {
   isPublished    Boolean          @default(true)
   isPinned       Boolean          @default(false)
   showAsPopup    Boolean          @default(false)
+  imageUrl       String?          @db.Text
   ctaLabel       String?          @db.VarChar(60)
   ctaUrl         String?          @db.VarChar(500)
   popupExpiresAt DateTime?

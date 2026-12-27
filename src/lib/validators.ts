@@ -32,6 +32,33 @@ export const adminStoryPatchSchema = z.object({
   adminNotes: z.string().max(4000).nullable().optional(),
 });
 
+export const safeImageUrlSchema = z
+  .string()
+  .trim()
+  .max(2_200_000, "Image is too large. Please use a smaller image (under ~1.5MB).")
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine(
+    (value) => {
+      if (!value) return true;
+      // Allow safe base64 raster images (explicitly disallow SVG to prevent XSS)
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+        return true;
+      }
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    {
+      message:
+        "Image must be a valid https:// URL or an uploaded PNG/JPG/WebP/GIF image.",
+    }
+  );
+
 export const announcementInputSchema = z.object({
   title: z.string().trim().min(2, "Title is required.").max(140),
   body: z.string().trim().min(5, "Body is required.").max(3000),
@@ -50,6 +77,7 @@ export const announcementInputSchema = z.object({
   isPublished: z.boolean().optional().default(true),
   isPinned: z.boolean().optional().default(false),
   showAsPopup: z.boolean().optional().default(false),
+  imageUrl: safeImageUrlSchema,
   ctaLabel: z
     .string()
     .trim()
