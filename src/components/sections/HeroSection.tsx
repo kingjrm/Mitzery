@@ -79,7 +79,7 @@ export function HeroSection({
               ? undefined
               : { x: cursor.x * -0.5, y: cursor.y * -0.4 }
           }
-          className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[min(66vh,80vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
+          className="pointer-events-none absolute left-1/2 top-[56%] z-0 aspect-square w-[min(64vh,78vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
         >
           <div className="halftone-dark absolute inset-0 rounded-full opacity-35" />
           <div className="absolute inset-[7%] rounded-full border-2 border-paper/30" />
@@ -88,27 +88,34 @@ export function HeroSection({
         {/* Diagonal Musou no Hitotachi Electro Lightning Slash Bar */}
         <div
           aria-hidden="true"
-          className="animate-electro-flicker pointer-events-none absolute left-[-10%] top-[49%] z-10 h-[12px] w-[120%] -rotate-[11deg] border-y-[3px] border-obsidian bg-gold"
+          className="animate-electro-flicker pointer-events-none absolute left-[-10%] top-[56%] z-10 h-[12px] w-[120%] -rotate-[11deg] border-y-[3px] border-obsidian bg-gold"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-[-10%] top-[51.2%] z-10 h-[5px] w-[120%] -rotate-[11deg] bg-electro-bright"
+          className="pointer-events-none absolute left-[-10%] top-[58.2%] z-10 h-[5px] w-[120%] -rotate-[11deg] bg-electro-bright"
         />
 
-        {/* Giant Background Kanji & Condensed Hero Wordmark */}
+        {/* Giant Background Kanji tucked cleanly behind the Electro sun */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[68px] bottom-10 z-10 flex flex-col items-center justify-center select-none overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 top-[68px] bottom-0 z-0 flex items-center justify-center select-none overflow-hidden"
         >
-          <span className="font-jp text-[clamp(8rem,25vw,22rem)] font-black leading-[0.8] tracking-[-0.04em] text-electro/40 mix-blend-multiply -translate-y-4">
+          <span className="font-jp text-[clamp(9rem,28vw,26rem)] font-black leading-none tracking-[-0.04em] text-electro/25 mix-blend-multiply translate-y-4">
             雷電
           </span>
-          <span className="font-display text-[clamp(4.4rem,16vw,14rem)] uppercase leading-[0.78] tracking-[-0.025em] text-obsidian/92">
+        </div>
+
+        {/* Mega Magazine Wordmark — positioned high & wide so every letter of MITZUKI is readable */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[76px] sm:top-[78px] z-10 flex justify-center select-none overflow-hidden px-2"
+        >
+          <span className="font-display text-[clamp(4.2rem,15.5vw,13.5rem)] uppercase leading-[0.84] tracking-[0.06em] text-obsidian">
             MITZUKI
           </span>
         </div>
 
-        {/* Centered Portrait — absolutely pinned so it never pushes text off-screen */}
+        {/* Centered Portrait — sized so the crown subtly overlaps the wordmark while keeping MITZUKI readable */}
         <motion.div
           style={
             prefersReduced
@@ -120,13 +127,13 @@ export function HeroSection({
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center"
         >
-          <div className="hero-art-mask relative h-[82svh] max-h-[760px] w-full max-w-[600px]">
+          <div className="hero-art-mask relative h-[72svh] sm:h-[75svh] max-h-[680px] w-full max-w-[560px]">
             <Image
               src="/images/raiden-hero.jpg"
               alt="Raiden Shogun-inspired portrait of Mitzuki"
               fill
               priority
-              sizes="(max-width: 768px) 92vw, 600px"
+              sizes="(max-width: 768px) 92vw, 560px"
               className="object-contain object-bottom"
             />
           </div>
