@@ -56,6 +56,9 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState(0);
+  const [transitionTarget, setTransitionTarget] = useState<
+    (typeof MENU_ITEMS)[number] | null
+  >(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -70,6 +73,24 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
       document.body.style.overflow = "";
     };
   }, [menuOpen]);
+
+  function handleNavigate(item: (typeof MENU_ITEMS)[number]) {
+    setTransitionTarget(item);
+    setMenuOpen(false);
+
+    // Mid-wipe jump directly to the chosen section
+    window.setTimeout(() => {
+      const target = document.getElementById(item.id);
+      if (target) {
+        target.scrollIntoView({ behavior: "instant" as ScrollBehavior });
+      }
+    }, 280);
+
+    // Reveal the destination cleanly
+    window.setTimeout(() => {
+      setTransitionTarget(null);
+    }, 760);
+  }
 
   const activePreview = MENU_ITEMS[hoveredIdx];
 
@@ -86,14 +107,17 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
           bannerMessage ? "top-8" : "top-0"
         } ${
           scrolled
-            ? "border-b border-electro-line bg-obsidian/92 text-paper backdrop-blur-sm"
+            ? "border-b border-electro-line bg-obsidian/94 text-paper backdrop-blur-sm"
             : "bg-transparent text-obsidian"
         }`}
       >
-        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-7">
-          {/* Bold Brand Wordmark matching GI//TEYVAT energy */}
+        <div className="mx-auto flex h-[64px] sm:h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-7">
           <a
             href="#home"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavigate(MENU_ITEMS[0]);
+            }}
             className="font-display text-2xl sm:text-[26px] uppercase tracking-[0.03em] leading-none"
           >
             MITZUKI
@@ -101,7 +125,6 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
             EXE
           </a>
 
-          {/* Center Mono Archive Tag */}
           <span
             className={`hidden md:block font-mono text-[10px] font-bold uppercase tracking-[0.22em] ${
               scrolled ? "text-ash" : "text-obsidian/70"
@@ -110,10 +133,13 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
             DANGO ARCHIVE · INAZUMA SHRINE
           </span>
 
-          {/* Sharp 2px Brutalist MENU button */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <a
               href="#confession"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigate(MENU_ITEMS[2]);
+              }}
               className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2.5 font-display text-sm uppercase tracking-[0.09em] transition-colors ${
                 scrolled
                   ? "bg-electro text-paper hover:bg-electro-bright"
@@ -129,7 +155,7 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-label="Open full-screen menu"
-              className={`inline-flex min-h-[42px] items-center justify-center border-2 px-5 font-display text-base uppercase tracking-[0.12em] transition-colors ${
+              className={`inline-flex min-h-[40px] sm:min-h-[42px] items-center justify-center border-2 px-4 sm:px-5 font-display text-sm sm:text-base uppercase tracking-[0.12em] transition-colors ${
                 scrolled
                   ? "border-paper text-paper hover:bg-paper hover:text-obsidian"
                   : "border-obsidian text-obsidian hover:bg-obsidian hover:text-paper"
@@ -141,6 +167,45 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
         </div>
       </header>
 
+      {/* Electro Slash Navigation Transition Overlay */}
+      <AnimatePresence>
+        {transitionTarget && (
+          <motion.div
+            key="nav-wipe"
+            aria-hidden="true"
+            initial={{ x: "-100%" }}
+            animate={{ x: ["-100%", "0%", "0%", "100%"] }}
+            transition={{
+              duration: 0.74,
+              times: [0, 0.34, 0.62, 1],
+              ease: [0.76, 0, 0.24, 1],
+            }}
+            style={{ backgroundColor: transitionTarget.panelBg }}
+            className="pointer-events-none fixed inset-0 z-[96] flex flex-col items-center justify-center overflow-hidden"
+          >
+            <div className="halftone-dark absolute inset-0 opacity-20" />
+            {/* Gold slash line across transition */}
+            <div className="absolute inset-x-0 top-1/2 h-[3px] -rotate-6 bg-gold opacity-80" />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              style={{ color: transitionTarget.panelInk }}
+              className="relative z-10 text-center px-6"
+            >
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] opacity-85">
+                {transitionTarget.index} // {transitionTarget.subtitle}
+              </p>
+              <p className="mt-2 font-display text-5xl sm:text-7xl uppercase leading-none">
+                {transitionTarget.label}
+              </p>
+              <p className="mt-2 font-jp text-lg font-black opacity-90">
+                {transitionTarget.jp}
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 50/50 Split-Screen Brutalist Menu Overlay */}
       <AnimatePresence>
         {menuOpen && (
@@ -148,14 +213,13 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
             role="dialog"
             aria-modal="true"
             aria-label="Site navigation"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.24 }}
+            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            animate={{ clipPath: "inset(0 0 0% 0)" }}
+            exit={{ clipPath: "inset(100% 0 0 0)" }}
+            transition={{ duration: 0.38, ease: [0.76, 0, 0.24, 1] }}
             className="fixed inset-0 z-[80] grid lg:grid-cols-2 bg-obsidian"
           >
-            {/* Left Dark Column */}
-            <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14 border-r border-electro-line">
+            <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14 border-r border-electro-line overflow-y-auto">
               <div className="flex items-center justify-between">
                 <span className="font-display text-2xl uppercase text-paper">
                   MITZUKI<span className="text-electro-bright">//</span>EXE
@@ -170,15 +234,23 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
                 </button>
               </div>
 
-              <nav className="my-10 space-y-2">
+              <nav className="my-8 space-y-2">
                 {MENU_ITEMS.map((item, idx) => (
-                  <a
+                  <motion.button
                     key={item.id}
-                    href={`#${item.id}`}
+                    type="button"
+                    initial={{ opacity: 0, x: -26 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      delay: 0.08 + idx * 0.05,
+                      duration: 0.34,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileTap={{ scale: 0.97, x: 10 }}
                     onMouseEnter={() => setHoveredIdx(idx)}
                     onFocus={() => setHoveredIdx(idx)}
-                    onClick={() => setMenuOpen(false)}
-                    className={`group flex items-baseline gap-4 border-b py-3 transition-colors ${
+                    onClick={() => handleNavigate(item)}
+                    className={`group flex w-full items-baseline gap-4 border-b py-3 text-left transition-colors ${
                       hoveredIdx === idx
                         ? "border-electro-bright text-electro-bright"
                         : "border-electro-line/60 text-paper hover:text-electro-bright"
@@ -187,10 +259,10 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
                     <span className="font-mono text-xs font-bold text-gold">
                       {item.index}
                     </span>
-                    <span className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase tracking-[0.01em] leading-none">
+                    <span className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase tracking-[0.01em] leading-none transition-transform duration-200 group-hover:translate-x-2">
                       {item.label}
                     </span>
-                  </a>
+                  </motion.button>
                 ))}
               </nav>
 
@@ -200,7 +272,6 @@ export function Navbar({ bannerMessage }: { bannerMessage?: string | null }) {
               </div>
             </div>
 
-            {/* Right Dynamic Halftone Preview Panel */}
             <div
               style={{
                 backgroundColor: activePreview.panelBg,

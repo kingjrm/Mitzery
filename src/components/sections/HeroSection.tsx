@@ -14,11 +14,11 @@ interface HeroSectionProps {
 }
 
 const PETALS = [
-  { left: "12%", delay: "0s", duration: "13s", size: "h-2.5 w-4" },
+  { left: "10%", delay: "0s", duration: "13s", size: "h-2.5 w-4" },
   { left: "26%", delay: "3.5s", duration: "16s", size: "h-2 w-3.5" },
-  { left: "68%", delay: "1.8s", duration: "14s", size: "h-3 w-4.5" },
-  { left: "82%", delay: "5s", duration: "17s", size: "h-2 w-3" },
-  { left: "91%", delay: "2.4s", duration: "15s", size: "h-2.5 w-4" },
+  { left: "70%", delay: "1.8s", duration: "14s", size: "h-3 w-4.5" },
+  { left: "84%", delay: "5s", duration: "17s", size: "h-2 w-3" },
+  { left: "92%", delay: "2.4s", duration: "15s", size: "h-2.5 w-4" },
 ];
 
 export function HeroSection({
@@ -50,14 +50,17 @@ export function HeroSection({
 
   return (
     <div id="home" className="relative bg-obsidian">
-      {/* Main Poster Hero with Jagged Manga-Cut Bottom Edge */}
+      {/* Responsive Poster Hero: stacked cleanly on phones, locked 100svh poster on desktop */}
       <section
         onMouseMove={handleMove}
-        className="hero-jagged relative flex h-[100svh] min-h-[600px] max-h-[960px] flex-col justify-end overflow-hidden bg-paper text-obsidian"
+        className="hero-jagged relative flex min-h-[100svh] flex-col overflow-hidden bg-paper text-obsidian pt-[66px] lg:h-[100svh] lg:min-h-[620px] lg:max-h-[960px] lg:justify-end lg:pt-0"
       >
         {/* Falling Sakura Petals */}
         {!prefersReduced && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-20">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden z-20"
+          >
             {PETALS.map((p, idx) => (
               <span
                 key={idx}
@@ -72,7 +75,56 @@ export function HeroSection({
           </div>
         )}
 
-        {/* Massive Electro-Violet Halftone Sun Circle */}
+        {/* MOBILE TOP WORDMARK (< lg) */}
+        <div className="relative z-20 flex justify-center px-2 pt-2 lg:hidden">
+          <MitzukiBubbleTitle className="h-auto w-[96vw] max-w-[440px]" />
+        </div>
+
+        {/* MOBILE DEDICATED PORTRAIT STAGE (< lg) — zero text covering her face! */}
+        <div className="relative mt-2 h-[330px] sm:h-[390px] w-full overflow-hidden lg:hidden">
+          {/* Electro halftone circle */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-0 aspect-square w-[280px] sm:w-[330px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
+          >
+            <div className="halftone-dark absolute inset-0 rounded-full opacity-35" />
+            <div className="absolute inset-[7%] rounded-full border-2 border-paper/30" />
+          </div>
+
+          {/* Kanji */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none font-jp text-[11rem] sm:text-[13rem] font-black leading-none text-electro/25 mix-blend-multiply"
+          >
+            雷電
+          </span>
+
+          {/* Diagonal slash */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[-15%] top-[54%] z-10 h-[10px] w-[130%] -rotate-[11deg] border-y-2 border-obsidian bg-gold"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[-15%] top-[57%] z-10 h-[4px] w-[130%] -rotate-[11deg] bg-electro-bright"
+          />
+
+          {/* Clear Unobstructed Portrait */}
+          <div className="hero-art-mask absolute inset-x-0 bottom-0 top-0 z-20 flex justify-center">
+            <div className="relative h-full w-full max-w-[360px]">
+              <Image
+                src="/images/raiden-hero.jpg"
+                alt="Raiden Shogun-inspired portrait of Mitzuki"
+                fill
+                priority
+                sizes="(max-width: 1024px) 92vw, 560px"
+                className="object-contain object-bottom"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* DESKTOP LAYERED POSTER ELEMENTS (lg+) */}
         <motion.div
           aria-hidden="true"
           style={
@@ -80,41 +132,37 @@ export function HeroSection({
               ? undefined
               : { x: cursor.x * -0.5, y: cursor.y * -0.4 }
           }
-          className="pointer-events-none absolute left-1/2 top-[56%] z-0 aspect-square w-[min(64vh,78vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
+          className="pointer-events-none hidden lg:block absolute left-1/2 top-[56%] z-0 aspect-square w-[min(64vh,78vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
         >
           <div className="halftone-dark absolute inset-0 rounded-full opacity-35" />
           <div className="absolute inset-[7%] rounded-full border-2 border-paper/30" />
         </motion.div>
 
-        {/* Diagonal Musou no Hitotachi Electro Lightning Slash Bar */}
         <div
           aria-hidden="true"
-          className="animate-electro-flicker pointer-events-none absolute left-[-10%] top-[56%] z-10 h-[12px] w-[120%] -rotate-[11deg] border-y-[3px] border-obsidian bg-gold"
+          className="animate-electro-flicker pointer-events-none hidden lg:block absolute left-[-10%] top-[56%] z-10 h-[12px] w-[120%] -rotate-[11deg] border-y-[3px] border-obsidian bg-gold"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-[-10%] top-[58.2%] z-10 h-[5px] w-[120%] -rotate-[11deg] bg-electro-bright"
+          className="pointer-events-none hidden lg:block absolute left-[-10%] top-[58.2%] z-10 h-[5px] w-[120%] -rotate-[11deg] bg-electro-bright"
         />
 
-        {/* Giant Background Kanji tucked cleanly behind the Electro sun */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[68px] bottom-0 z-0 flex items-center justify-center select-none overflow-hidden"
+          className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[68px] bottom-0 z-0 items-center justify-center select-none overflow-hidden"
         >
           <span className="font-jp text-[clamp(9rem,28vw,26rem)] font-black leading-none tracking-[-0.04em] text-electro/25 mix-blend-multiply translate-y-4">
             雷電
           </span>
         </div>
 
-        {/* Mega Glossy Bubble Wordmark — matching MITZ font & purple-lavender color across all letters */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[68px] sm:top-[64px] z-10 flex justify-center select-none overflow-visible px-3"
+          className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[56px] z-10 justify-center select-none overflow-visible px-4"
         >
-          <MitzukiBubbleTitle className="h-auto w-[96vw] max-w-[980px]" />
+          <MitzukiBubbleTitle className="h-auto w-[min(74vw,840px)]" />
         </div>
 
-        {/* Centered Portrait — sized so the crown subtly overlaps the wordmark while keeping MITZUKI readable */}
         <motion.div
           style={
             prefersReduced
@@ -124,43 +172,43 @@ export function HeroSection({
           initial={{ opacity: 0, scale: 0.96, y: 18 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center"
+          className="pointer-events-none hidden lg:flex absolute inset-x-0 bottom-0 z-20 justify-center"
         >
-          <div className="hero-art-mask relative h-[72svh] sm:h-[75svh] max-h-[680px] w-full max-w-[560px]">
+          <div className="hero-art-mask relative h-[75svh] max-h-[690px] w-full max-w-[560px]">
             <Image
               src="/images/raiden-hero.jpg"
               alt="Raiden Shogun-inspired portrait of Mitzuki"
               fill
               priority
-              sizes="(max-width: 768px) 92vw, 560px"
+              sizes="560px"
               className="object-contain object-bottom"
             />
           </div>
         </motion.div>
 
-        {/* Bottom-Left Editorial Copy & Brutalist CTAs — always visible above the fold */}
-        <div className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-wrap items-end justify-between gap-6 px-4 pb-12 pt-4 sm:px-7 sm:pb-14 lg:pb-16">
-          <div className="max-w-lg">
+        {/* Bottom Copy & CTAs — cleanly below portrait on mobile, bottom-left overlay on desktop */}
+        <div className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-wrap items-end justify-between gap-6 px-4 pb-12 pt-5 sm:px-7 lg:pb-16 lg:pt-4">
+          <div className="w-full max-w-lg lg:w-auto">
             <div className="inline-flex items-center gap-2 border-2 border-obsidian bg-gold px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-obsidian shadow-[4px_4px_0px_#0d0a14]">
               <span>⚡ {greeting}</span>
             </div>
 
-            <h1 className="mt-2.5 font-display text-[clamp(2.3rem,5.2vw,4.1rem)] uppercase leading-[0.92] tracking-[0.01em] text-obsidian drop-shadow-[0_2px_0_rgba(242,239,245,0.95)]">
+            <h1 className="mt-2.5 font-display text-[clamp(2.35rem,9vw,4.1rem)] uppercase leading-[0.92] tracking-[0.01em] text-obsidian drop-shadow-[0_2px_0_rgba(242,239,245,0.95)]">
               STORIES. SHADOWS.
               <br />
-              <span className="inline-block bg-paper/90 px-1.5 -ml-1.5 text-electro">
+              <span className="inline-block bg-paper/92 px-1.5 -ml-1.5 text-electro">
                 CONFESSIONS.
               </span>
             </h1>
 
-            <p className="mt-2 inline-block bg-paper/85 px-1.5 py-0.5 font-mono text-xs sm:text-[13px] font-bold text-obsidian">
+            <p className="mt-2 inline-block bg-paper/90 px-1.5 py-0.5 font-mono text-xs sm:text-[13px] font-bold text-obsidian">
               @mitzuki.exe · Cozy eerie stories for the Dango community.
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <a
                 href="#confession"
-                className="group inline-flex items-center gap-2 border-2 border-obsidian bg-electro px-6 py-3 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-paper shadow-[6px_6px_0px_#0d0a14] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian"
+                className="group inline-flex items-center justify-center gap-2 border-2 border-obsidian bg-electro px-6 py-3 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-paper shadow-[6px_6px_0px_#0d0a14] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian"
               >
                 <span>Share Your Story</span>
                 <ArrowUpRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -170,7 +218,7 @@ export function HeroSection({
                 href={discordUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 border-2 border-obsidian bg-paper px-6 py-3 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-obsidian shadow-[6px_6px_0px_#7c3aed] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian hover:text-paper"
+                className="group inline-flex items-center justify-center gap-2 border-2 border-obsidian bg-paper px-6 py-3 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-obsidian shadow-[6px_6px_0px_#7c3aed] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian hover:text-paper"
               >
                 <span>Join Community</span>
                 <ArrowUpRight className="h-5 w-5" />
@@ -178,19 +226,21 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Right Corner: Secret Electro Wax Seal + Animated Scroll Line */}
-          <div className="flex items-end gap-6">
+          <div className="hidden lg:flex items-end gap-6">
             <button
               type="button"
               onClick={handleSealTap}
               title="Tap twice for a secret omen"
               aria-label="Inspect electro seal easter egg"
-              className="hidden sm:block transition-transform duration-300 hover:scale-110 hover:rotate-12"
+              className="transition-transform duration-300 hover:scale-110 hover:rotate-12"
             >
-              <WaxSeal className="h-14 w-14 drop-shadow-[4px_4px_0px_#0d0a14]" label="雷" />
+              <WaxSeal
+                className="h-14 w-14 drop-shadow-[4px_4px_0px_#0d0a14]"
+                label="雷"
+              />
             </button>
 
-            <div className="hidden md:flex flex-col items-center gap-3">
+            <div className="flex flex-col items-center gap-3">
               <span className="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-obsidian">
                 SCROLL TO EXPLORE
               </span>

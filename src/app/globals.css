@@ -285,12 +285,17 @@ body {
   text-orientation: mixed;
 }
 
-/* Crisp custom cursor hiding native only when fine pointer enabled */
+/* Crisp custom cursor hiding native only on interactive page chrome (keep text inputs native) */
 @media (pointer: fine) {
   .has-custom-cursor,
   .has-custom-cursor a,
   .has-custom-cursor button {
     cursor: none;
+  }
+  .has-custom-cursor input,
+  .has-custom-cursor textarea,
+  .has-custom-cursor select {
+    cursor: auto;
   }
 }
 
