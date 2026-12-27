@@ -52,7 +52,7 @@ export function HeroSection({
       {/* Main Poster Hero with Jagged Manga-Cut Bottom Edge */}
       <section
         onMouseMove={handleMove}
-        className="hero-jagged relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-paper text-obsidian pt-[68px]"
+        className="hero-jagged relative flex h-[100svh] min-h-[600px] max-h-[960px] flex-col justify-end overflow-hidden bg-paper text-obsidian"
       >
         {/* Falling Sakura Petals */}
         {!prefersReduced && (
@@ -79,7 +79,7 @@ export function HeroSection({
               ? undefined
               : { x: cursor.x * -0.5, y: cursor.y * -0.4 }
           }
-          className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[min(78vh,82vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
+          className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[min(66vh,80vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-electro"
         >
           <div className="halftone-dark absolute inset-0 rounded-full opacity-35" />
           <div className="absolute inset-[7%] rounded-full border-2 border-paper/30" />
@@ -88,71 +88,73 @@ export function HeroSection({
         {/* Diagonal Musou no Hitotachi Electro Lightning Slash Bar */}
         <div
           aria-hidden="true"
-          className="animate-electro-flicker pointer-events-none absolute left-[-10%] top-[49%] z-10 h-[14px] w-[120%] -rotate-[11deg] border-y-[3px] border-obsidian bg-gold"
+          className="animate-electro-flicker pointer-events-none absolute left-[-10%] top-[49%] z-10 h-[12px] w-[120%] -rotate-[11deg] border-y-[3px] border-obsidian bg-gold"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-[-10%] top-[51.5%] z-10 h-[5px] w-[120%] -rotate-[11deg] bg-electro-bright"
+          className="pointer-events-none absolute left-[-10%] top-[51.2%] z-10 h-[5px] w-[120%] -rotate-[11deg] bg-electro-bright"
         />
 
         {/* Giant Background Kanji & Condensed Hero Wordmark */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center select-none overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 top-[68px] bottom-10 z-10 flex flex-col items-center justify-center select-none overflow-hidden"
         >
-          <span className="font-jp text-[clamp(10rem,31vw,34rem)] font-black leading-[0.82] tracking-[-0.04em] text-electro/45 mix-blend-multiply -translate-y-8">
+          <span className="font-jp text-[clamp(8rem,25vw,22rem)] font-black leading-[0.8] tracking-[-0.04em] text-electro/40 mix-blend-multiply -translate-y-4">
             雷電
           </span>
-          <span className="font-display text-[clamp(5.2rem,22vw,20rem)] uppercase leading-[0.78] tracking-[-0.025em] text-obsidian/92 translate-y-12 sm:translate-y-16">
+          <span className="font-display text-[clamp(4.4rem,16vw,14rem)] uppercase leading-[0.78] tracking-[-0.025em] text-obsidian/92">
             MITZUKI
           </span>
         </div>
 
-        {/* Centered Raiden Shogun-Inspired Portrait (Paper bg blends seamlessly!) */}
+        {/* Centered Portrait — absolutely pinned so it never pushes text off-screen */}
         <motion.div
           style={
             prefersReduced
               ? undefined
-              : { x: cursor.x * 0.45, y: cursor.y * 0.3 }
+              : { x: cursor.x * 0.4, y: cursor.y * 0.25 }
           }
-          initial={{ opacity: 0, scale: 0.96, y: 20 }}
+          initial={{ opacity: 0, scale: 0.96, y: 18 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none relative z-20 mx-auto mt-auto flex w-full max-w-[600px] justify-center pt-6"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center"
         >
-          <div className="hero-art-mask relative aspect-[3/4] w-[88vw] max-w-[540px] sm:w-[68vw] lg:w-[490px]">
+          <div className="hero-art-mask relative h-[82svh] max-h-[760px] w-full max-w-[600px]">
             <Image
               src="/images/raiden-hero.jpg"
-              alt="Raiden Shogun-inspired illustration of Mitzuki with braided violet hair, electro lightning, and a sealed confession letter"
+              alt="Raiden Shogun-inspired portrait of Mitzuki"
               fill
               priority
-              sizes="(max-width: 768px) 88vw, 540px"
-              className="object-contain object-bottom mix-blend-multiply"
+              sizes="(max-width: 768px) 92vw, 600px"
+              className="object-contain object-bottom"
             />
           </div>
         </motion.div>
 
-        {/* Bottom-Left Editorial Copy & Brutalist CTAs */}
-        <div className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-wrap items-end justify-between gap-6 px-4 pb-12 pt-4 sm:px-7 sm:pb-16 lg:pb-20">
+        {/* Bottom-Left Editorial Copy & Brutalist CTAs — always visible above the fold */}
+        <div className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-wrap items-end justify-between gap-6 px-4 pb-12 pt-4 sm:px-7 sm:pb-14 lg:pb-16">
           <div className="max-w-lg">
-            <div className="inline-flex items-center gap-2 border-2 border-obsidian bg-gold px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-obsidian">
+            <div className="inline-flex items-center gap-2 border-2 border-obsidian bg-gold px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-obsidian shadow-[4px_4px_0px_#0d0a14]">
               <span>⚡ {greeting}</span>
             </div>
 
-            <h1 className="mt-3 font-display text-[clamp(2.2rem,5vw,4rem)] uppercase leading-[0.94] tracking-[0.01em] text-obsidian">
+            <h1 className="mt-2.5 font-display text-[clamp(2.3rem,5.2vw,4.1rem)] uppercase leading-[0.92] tracking-[0.01em] text-obsidian drop-shadow-[0_2px_0_rgba(242,239,245,0.95)]">
               STORIES. SHADOWS.
               <br />
-              <span className="text-electro">CONFESSIONS.</span>
+              <span className="inline-block bg-paper/90 px-1.5 -ml-1.5 text-electro">
+                CONFESSIONS.
+              </span>
             </h1>
 
-            <p className="mt-2 font-mono text-xs sm:text-[13px] font-bold text-obsidian/80">
+            <p className="mt-2 inline-block bg-paper/85 px-1.5 py-0.5 font-mono text-xs sm:text-[13px] font-bold text-obsidian">
               @mitzuki.exe · Cozy eerie stories for the Dango community.
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <a
                 href="#confession"
-                className="group inline-flex items-center gap-2 border-2 border-obsidian bg-electro px-6 py-3.5 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-paper shadow-[6px_6px_0px_#0d0a14] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian"
+                className="group inline-flex items-center gap-2 border-2 border-obsidian bg-electro px-6 py-3 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-paper shadow-[6px_6px_0px_#0d0a14] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian"
               >
                 <span>Share Your Story</span>
                 <ArrowUpRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -162,7 +164,7 @@ export function HeroSection({
                 href={discordUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 border-2 border-obsidian bg-paper px-6 py-3.5 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-obsidian shadow-[6px_6px_0px_#7c3aed] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian hover:text-paper"
+                className="group inline-flex items-center gap-2 border-2 border-obsidian bg-paper px-6 py-3 font-display text-base sm:text-lg uppercase tracking-[0.09em] text-obsidian shadow-[6px_6px_0px_#7c3aed] transition-transform duration-200 hover:-translate-y-1 hover:bg-obsidian hover:text-paper"
               >
                 <span>Join Community</span>
                 <ArrowUpRight className="h-5 w-5" />
