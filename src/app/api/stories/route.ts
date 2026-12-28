@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { storySubmissionSchema } from "@/lib/validators";
 import {
+  checkRateLimit,
   consumeRateLimit,
   getClientFingerprint,
 } from "@/lib/rate-limit";
@@ -12,10 +13,48 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const SUBMIT_LIMIT_PER_WINDOW = 6;
-const SUBMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const DAILY_SUBMISSION_LIMIT = 3;
+const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+const BURST_LIMIT_PER_WINDOW = 10;
+const BURST_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
 const DUPLICATE_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
 const MIN_ELAPSED_MS = 2500;
+
+function formatResetCountdown(resetAt: Date): string {
+  const diffMs = Math.max(60_000, resetAt.getTime() - Date.now());
+  const hours = Math.floor(diffMs / (60 * 60 * 1000));
+  const minutes = Math.ceil((diffMs % (60 * 60 * 1000)) / 60_000);
+  if (hours >= 1) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
+  return `${minutes}m`;
+}
+
+/**
+ * Returns ONLY the caller's anonymous remaining daily quota (never any stories).
+ */
+export async function GET(req: NextRequest) {
+  const fingerprint = getClientFingerprint(req.headers);
+  const daily = await checkRateLimit(
+    "story_submit_daily",
+    fingerprint,
+    DAILY_SUBMISSION_LIMIT,
+    DAILY_WINDOW_MS
+  );
+
+  return NextResponse.json(
+    {
+      dailyLimit: DAILY_SUBMISSION_LIMIT,
+      remainingToday: daily.remaining,
+      resetAt: daily.allowed ? null : daily.resetAt.toISOString(),
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, max-age=0",
+      },
+    }
+  );
+}
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -47,6 +86,8 @@ export async function POST(req: NextRequest) {
         ok: true,
         referenceCode: generateReferenceCode(),
         createdAt: new Date().toISOString(),
+        dailyLimit: DAILY_SUBMISSION_LIMIT,
+        remainingToday: DAILY_SUBMISSION_LIMIT - 1,
       },
       { status: 201 }
     );
@@ -63,25 +104,50 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Rate limiting using HMAC-hashed client fingerprint (raw IP is never stored)
+  // Raw IP is never stored — both checks use one-way HMAC hashes in RateLimitBucket
   const fingerprint = getClientFingerprint(req.headers);
-  const rate = await consumeRateLimit(
-    "story_submit",
+
+  // 1) Short burst protection against rapid automated spam
+  const burst = await consumeRateLimit(
+    "story_submit_burst",
     fingerprint,
-    SUBMIT_LIMIT_PER_WINDOW,
-    SUBMIT_WINDOW_MS
+    BURST_LIMIT_PER_WINDOW,
+    BURST_WINDOW_MS
   );
-  if (!rate.allowed) {
+  if (!burst.allowed) {
     return NextResponse.json(
       {
-        error:
-          "You have sent several letters recently. Please pause for a few minutes before sending another.",
+        error: "Slow down a little, lovely dango. Please try again in a minute.",
+      },
+      { status: 429 }
+    );
+  }
+
+  // 2) Strict 3-submissions-per-day check (read-only so invalid/duplicate attempts don't waste a slot)
+  const dailyCheck = await checkRateLimit(
+    "story_submit_daily",
+    fingerprint,
+    DAILY_SUBMISSION_LIMIT,
+    DAILY_WINDOW_MS
+  );
+  if (!dailyCheck.allowed) {
+    const waitLabel = formatResetCountdown(dailyCheck.resetAt);
+    return NextResponse.json(
+      {
+        error: `You've reached the daily limit of ${DAILY_SUBMISSION_LIMIT} submissions to keep the mailbox spam-free. You can submit again in about ${waitLabel}.`,
+        code: "DAILY_LIMIT_REACHED",
+        dailyLimit: DAILY_SUBMISSION_LIMIT,
+        remainingToday: 0,
+        resetAt: dailyCheck.resetAt.toISOString(),
       },
       {
         status: 429,
         headers: {
           "Retry-After": String(
-            Math.max(1, Math.ceil((rate.resetAt.getTime() - Date.now()) / 1000))
+            Math.max(
+              1,
+              Math.ceil((dailyCheck.resetAt.getTime() - Date.now()) / 1000)
+            )
           ),
         },
       }
@@ -168,11 +234,25 @@ export async function POST(req: NextRequest) {
       throw new Error("Could not generate a unique reference code.");
     }
 
+    // Consume 1 of the visitor's 3 daily slots only after the story is safely saved
+    const consumedDaily = await consumeRateLimit(
+      "story_submit_daily",
+      fingerprint,
+      DAILY_SUBMISSION_LIMIT,
+      DAILY_WINDOW_MS
+    );
+
     return NextResponse.json(
       {
         ok: true,
         referenceCode: created.referenceCode,
         createdAt: created.createdAt.toISOString(),
+        dailyLimit: DAILY_SUBMISSION_LIMIT,
+        remainingToday: consumedDaily.remaining,
+        resetAt:
+          consumedDaily.remaining === 0
+            ? consumedDaily.resetAt.toISOString()
+            : null,
       },
       { status: 201 }
     );

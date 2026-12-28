@@ -47,8 +47,11 @@ export function ConfessionSection({
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [revealedSecret, setRevealedSecret] = useState(false);
+  const [dailyLimit, setDailyLimit] = useState(3);
+  const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const [resetAt, setResetAt] = useState<string | null>(null);
 
-  // Restore local draft
+  // Restore local draft & fetch anonymous remaining daily quota
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(DRAFT_KEY);
@@ -63,6 +66,25 @@ export function ConfessionSection({
       setHydrated(true);
       startedAtRef.current = Date.now();
     }
+
+    fetch("/api/stories", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            dailyLimit?: number;
+            remainingToday?: number;
+            resetAt?: string | null;
+          } | null
+        ) => {
+          if (!data) return;
+          if (typeof data.dailyLimit === "number") setDailyLimit(data.dailyLimit);
+          if (typeof data.remainingToday === "number")
+            setRemainingToday(data.remainingToday);
+          setResetAt(data.resetAt ?? null);
+        }
+      )
+      .catch(() => undefined);
   }, []);
 
   // Auto-save draft locally
@@ -146,7 +168,16 @@ export function ConfessionSection({
         ok?: boolean;
         referenceCode?: string;
         error?: string;
+        code?: string;
+        dailyLimit?: number;
+        remainingToday?: number;
+        resetAt?: string | null;
       };
+
+      if (typeof data.dailyLimit === "number") setDailyLimit(data.dailyLimit);
+      if (typeof data.remainingToday === "number")
+        setRemainingToday(data.remainingToday);
+      if (data.resetAt !== undefined) setResetAt(data.resetAt);
 
       if (!response.ok || !data.ok) {
         setPhase("writing");
@@ -457,9 +488,12 @@ export function ConfessionSection({
                       <button
                         type="button"
                         onClick={writeAnother}
-                        className="border-2 border-obsidian bg-obsidian px-6 py-3 font-display text-base uppercase tracking-[0.1em] text-paper hover:bg-electro transition-colors"
+                        disabled={remainingToday === 0}
+                        className="border-2 border-obsidian bg-obsidian px-6 py-3 font-display text-base uppercase tracking-[0.1em] text-paper hover:bg-electro transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Send Another Story
+                        {remainingToday === 0
+                          ? "Daily Limit Reached (3/3)"
+                          : "Send Another Story"}
                       </button>
                       <span className="font-mono text-xs font-bold text-electro">
                         (⸝⸝&gt; ᴗ•⸝⸝)
@@ -485,11 +519,24 @@ export function ConfessionSection({
                           ANONYMOUS DISPATCH
                         </h3>
                       </div>
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-ink">
-                        {draftSavedAt
-                          ? `DRAFT SAVED · ${draftSavedAt}`
-                          : "LOCAL DRAFT AUTO-SAVE"}
-                      </span>
+                      <div className="text-right font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-ink space-y-0.5">
+                        {remainingToday !== null && (
+                          <p
+                            className={
+                              remainingToday === 0
+                                ? "text-sakura"
+                                : "text-electro"
+                            }
+                          >
+                            {remainingToday}/{dailyLimit} LEFT TODAY
+                          </p>
+                        )}
+                        <p>
+                          {draftSavedAt
+                            ? `DRAFT SAVED · ${draftSavedAt}`
+                            : "LOCAL DRAFT AUTO-SAVE"}
+                        </p>
+                      </div>
                     </div>
 
                     {serverError && (
@@ -499,6 +546,26 @@ export function ConfessionSection({
                       >
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sakura" />
                         <span>{serverError}</span>
+                      </div>
+                    )}
+
+                    {!serverError && remainingToday === 0 && (
+                      <div
+                        role="status"
+                        className="mt-5 flex items-start gap-2.5 border-2 border-gold bg-gold/20 px-4 py-3 font-mono text-xs font-bold text-obsidian"
+                      >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-obsidian" />
+                        <span>
+                          You&rsquo;ve sent {dailyLimit} stories today! To keep
+                          the mailbox spam-free, please come back{" "}
+                          {resetAt
+                            ? `after ${new Date(resetAt).toLocaleTimeString([], {
+                                hour: "numeric",
+                                minute: "2-digit",
+                              })}`
+                            : "tomorrow"}
+                          .
+                        </span>
                       </div>
                     )}
 
@@ -598,7 +665,8 @@ export function ConfessionSection({
                         </p>
                       ) : (
                         <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-ink">
-                          Never submit passwords or private personal info.
+                          Max 3 submissions per day · Never submit passwords or
+                          private personal info.
                         </p>
                       )}
                     </div>
@@ -606,8 +674,10 @@ export function ConfessionSection({
                     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t-2 border-obsidian pt-6">
                       <button
                         type="submit"
-                        disabled={phase === "submitting"}
-                        className="group inline-flex items-center gap-2.5 border-2 border-obsidian bg-electro px-7 py-3.5 font-display text-lg uppercase tracking-[0.09em] text-paper shadow-[6px_6px_0px_#0d0a14] transition-transform hover:-translate-y-1 hover:bg-obsidian disabled:opacity-60"
+                        disabled={
+                          phase === "submitting" || remainingToday === 0
+                        }
+                        className="group inline-flex items-center gap-2.5 border-2 border-obsidian bg-electro px-7 py-3.5 font-display text-lg uppercase tracking-[0.09em] text-paper shadow-[6px_6px_0px_#0d0a14] transition-transform hover:-translate-y-1 hover:bg-obsidian disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {phase === "submitting" ? (
                           <>

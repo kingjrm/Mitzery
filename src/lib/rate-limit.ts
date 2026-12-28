@@ -35,6 +35,46 @@ export function getClientFingerprint(headers: Headers): string {
   return ip;
 }
 
+export async function checkRateLimit(
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number
+): Promise<RateLimitResult> {
+  const keyHash = hashRateLimitKey(scope, identifier);
+  const now = new Date();
+  const nextReset = new Date(now.getTime() + windowMs);
+
+  try {
+    const existing = await prisma.rateLimitBucket.findUnique({
+      where: { keyHash },
+    });
+
+    if (!existing || existing.resetAt <= now) {
+      return { allowed: true, remaining: limit, resetAt: nextReset };
+    }
+
+    const remaining = Math.max(0, limit - existing.count);
+    return {
+      allowed: remaining > 0,
+      remaining,
+      resetAt: existing.resetAt,
+    };
+  } catch {
+    const nowMs = Date.now();
+    const entry = memoryFallback.get(keyHash);
+    if (!entry || entry.resetAt <= nowMs) {
+      return { allowed: true, remaining: limit, resetAt: nextReset };
+    }
+    const remaining = Math.max(0, limit - entry.count);
+    return {
+      allowed: remaining > 0,
+      remaining,
+      resetAt: new Date(entry.resetAt),
+    };
+  }
+}
+
 export async function consumeRateLimit(
   scope: string,
   identifier: string,
