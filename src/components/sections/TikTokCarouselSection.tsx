@@ -66,7 +66,7 @@ const MITZUKI_REELS: TikTokReel[] = [
   },
 ];
 
-const AUTO_SLIDE_MS = 10000;
+const AUTO_SLIDE_MS = 6500;
 const COUNT = MITZUKI_REELS.length;
 
 function getCircularOffset(index: number, activeIndex: number): number {
@@ -80,20 +80,26 @@ function getCircularOffset(index: number, activeIndex: number): number {
 export function TikTokCarouselSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [autoSlide, setAutoSlide] = useState(true);
-  const [hovered, setHovered] = useState(false);
   const [muted, setMuted] = useState(true);
-  const [mounted, setMounted] = useState(false);
-  const [iframeLoadedId, setIframeLoadedId] = useState<string | null>(null);
+  // Staggered mount wave so the active video starts instantly, then neighbors, then outer cards
+  const [mountWave, setMountWave] = useState<0 | 1 | 2 | 3>(0);
+  const [loadedKeys, setLoadedKeys] = useState<Record<string, boolean>>({});
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   const [progressKey, setProgressKey] = useState(0);
 
-  // Mount live iframe cleanly on client (only 1 active iframe at a time = fast!)
+  // Wave 1: center immediately | Wave 2: side cards (+350ms) | Wave 3: remaining (+1100ms)
   useEffect(() => {
-    setMounted(true);
+    setMountWave(1);
+    const t2 = window.setTimeout(() => setMountWave(2), 350);
+    const t3 = window.setTimeout(() => setMountWave(3), 1100);
+    return () => {
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
   }, []);
 
-  // Fetch cached TikTok cover thumbnails for the surrounding carousel cards
+  // Fast cached cover thumbnails sit behind iframes during the brief initial buffer
   useEffect(() => {
     let active = true;
     fetch("/api/public/tiktok-thumbs")
@@ -128,25 +134,20 @@ export function TikTokCarouselSection() {
     setProgressKey((k) => k + 1);
   }, []);
 
-  // Smooth horizontal auto-slide carousel advancing every 10s
+  // Always auto-slides on its own unless user explicitly clicks Pause
+  // (No full-section hover trap that silently freezes scrolling!)
   useEffect(() => {
-    if (!autoSlide || hovered) return;
+    if (!autoSlide) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % COUNT);
       setProgressKey((k) => k + 1);
     }, AUTO_SLIDE_MS);
     return () => window.clearInterval(timer);
-  }, [autoSlide, hovered]);
-
-  // Notice we key by reel id + mute state so the active video immediately autoplays
-  const activeReel = MITZUKI_REELS[activeIndex];
-  const isFrameReady = iframeLoadedId === `${activeReel.id}-${muted ? "m" : "s"}`;
+  }, [autoSlide]);
 
   return (
     <section
       id="reels"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       className="relative overflow-hidden border-b-2 border-electro-line bg-obsidian py-20 text-paper lg:py-24"
       style={{
         backgroundImage:
@@ -241,27 +242,35 @@ export function TikTokCarouselSection() {
         </div>
       </div>
 
-      {/* Horizontal Auto-Sliding Stage Carousel: active card ALWAYS autoplays, neighbors stay lightweight */}
+      {/* Horizontal Auto-Sliding Stage: ALL cards mount once (staggered) and stay PLAYING live! */}
       <div className="relative z-10 mt-10 mx-auto max-w-[1440px] px-4 sm:px-8">
         <div className="relative mx-auto flex h-[545px] sm:h-[585px] items-center justify-center overflow-hidden">
           {MITZUKI_REELS.map((reel, idx) => {
             const offset = getCircularOffset(idx, activeIndex);
+            const absOffset = Math.abs(offset);
             const isActive = offset === 0;
-            const isVisible = Math.abs(offset) <= 2;
+            const isVisible = absOffset <= 2;
 
-            if (!isVisible) return null;
+            // Stagger iframe mounting so page loads fast AND all visible videos play live with zero reload on slide
+            const shouldMountIframe =
+              (mountWave >= 1 && isActive) ||
+              (mountWave >= 2 && absOffset === 1) ||
+              mountWave >= 3;
 
             const liveThumb = !failedThumbs[reel.id] ? thumbs[reel.id] : null;
             const coverSrc = liveThumb || reel.fallbackCover;
-            const embedKey = `${reel.id}-${muted ? "m" : "s"}`;
+            // Only unmute the active centered reel so audio doesn't overlap across videos
+            const reelMuted = isActive ? muted : true;
+            const embedKey = `${reel.id}-${reelMuted ? "m" : "s"}`;
+            const isFrameReady = Boolean(loadedKeys[embedKey]);
             const embedSrc = `https://www.tiktok.com/player/v1/${reel.id}?autoplay=1&loop=1&muted=${
-              muted ? 1 : 0
+              reelMuted ? 1 : 0
             }&controls=1&rel=0&music_info=0&description=0`;
 
             const translateX = offset * 305;
-            const scale = isActive ? 1 : Math.abs(offset) === 1 ? 0.84 : 0.7;
-            const opacity = isActive ? 1 : Math.abs(offset) === 1 ? 0.72 : 0.3;
-            const zIndex = isActive ? 30 : Math.abs(offset) === 1 ? 20 : 10;
+            const scale = isActive ? 1 : absOffset === 1 ? 0.85 : 0.7;
+            const opacity = isActive ? 1 : absOffset === 1 ? 0.85 : isVisible ? 0.42 : 0;
+            const zIndex = isActive ? 30 : absOffset === 1 ? 20 : absOffset === 2 ? 10 : 0;
 
             return (
               <motion.article
@@ -274,14 +283,17 @@ export function TikTokCarouselSection() {
                 }}
                 transition={{
                   type: "spring",
-                  stiffness: 240,
-                  damping: 28,
+                  stiffness: 210,
+                  damping: 26,
                 }}
-                style={{ zIndex }}
+                style={{
+                  zIndex,
+                  pointerEvents: isVisible ? "auto" : "none",
+                }}
                 className={`absolute flex w-[272px] sm:w-[300px] flex-col border-2 bg-euthymia transition-colors ${
                   isActive
                     ? "border-paper shadow-[14px_14px_0px_#7c3aed]"
-                    : "border-electro-line hover:border-gold cursor-pointer"
+                    : "border-electro-line hover:border-gold"
                 }`}
               >
                 {/* Top Label Bar */}
@@ -297,28 +309,26 @@ export function TikTokCarouselSection() {
                   </span>
                 </div>
 
-                {/* Progress bar showing auto-slide timing on active reel */}
-                {isActive && (
-                  <div className="h-[3px] w-full bg-obsidian overflow-hidden">
-                    {autoSlide && !hovered && (
-                      <motion.div
-                        key={progressKey}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{
-                          duration: AUTO_SLIDE_MS / 1000,
-                          ease: "linear",
-                        }}
-                        style={{ transformOrigin: "left" }}
-                        className="h-full w-full bg-gradient-to-r from-electro via-electro-glow to-gold"
-                      />
-                    )}
-                  </div>
-                )}
+                {/* Live Auto-Slide Progress Bar */}
+                <div className="h-[3px] w-full bg-obsidian overflow-hidden">
+                  {isActive && autoSlide && (
+                    <motion.div
+                      key={progressKey}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{
+                        duration: AUTO_SLIDE_MS / 1000,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "left" }}
+                      className="h-full w-full bg-gradient-to-r from-electro via-electro-glow to-gold"
+                    />
+                  )}
+                </div>
 
-                {/* Vertical 9:16 Stage */}
+                {/* Vertical 9:16 Stage — LIVE Auto-Playing Video (NO paused play overlay!) */}
                 <div className="relative aspect-[9/16] w-full overflow-hidden bg-void">
-                  {/* Real cover thumbnail renders instantly underneath so there is zero black screen */}
+                  {/* Cover thumbnail underneath prevents blank box while iframe boots */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={coverSrc}
@@ -328,36 +338,34 @@ export function TikTokCarouselSection() {
                       setFailedThumbs((prev) => ({ ...prev, [reel.id]: true }))
                     }
                     className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300 ${
-                      isActive && isFrameReady ? "opacity-0" : "opacity-100"
+                      isFrameReady ? "opacity-0" : "opacity-100"
                     }`}
                   />
 
-                  {isActive && mounted ? (
+                  {shouldMountIframe && (
                     <iframe
                       key={embedKey}
                       src={embedSrc}
                       title={reel.caption}
                       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                       allowFullScreen
-                      onLoad={() => setIframeLoadedId(embedKey)}
+                      onLoad={() =>
+                        setLoadedKeys((prev) => ({ ...prev, [embedKey]: true }))
+                      }
                       className={`relative z-10 h-full w-full border-0 transition-opacity duration-300 ${
                         isFrameReady ? "opacity-100" : "opacity-0"
                       }`}
                     />
-                  ) : (
+                  )}
+
+                  {/* Transparent click layer ONLY on side cards so clicking slides that video to center */}
+                  {!isActive && (
                     <button
                       type="button"
                       onClick={() => selectReel(idx)}
-                      aria-label={`Jump to and play: ${reel.caption}`}
-                      className="absolute inset-0 z-10 flex flex-col items-center justify-end bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent p-4 text-left"
-                    >
-                      <span className="mb-auto mt-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-paper bg-electro/85 text-paper">
-                        <Play className="h-5 w-5 translate-x-0.5 fill-paper" />
-                      </span>
-                      <p className="w-full line-clamp-2 text-[11px] font-semibold text-paper">
-                        {reel.caption}
-                      </p>
-                    </button>
+                      aria-label={`Center video: ${reel.caption}`}
+                      className="absolute inset-0 z-20 cursor-pointer bg-transparent"
+                    />
                   )}
                 </div>
 
@@ -381,7 +389,7 @@ export function TikTokCarouselSection() {
           })}
         </div>
 
-        {/* Bottom Dot/Index Selector Bar */}
+        {/* Bottom Index Selector Bar */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           {MITZUKI_REELS.map((reel, idx) => {
             const isActive = idx === activeIndex;
@@ -405,7 +413,7 @@ export function TikTokCarouselSection() {
       </div>
 
       <p className="relative z-10 mt-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-ash/75">
-        Auto-playing &amp; sliding horizontally every 10s · Hover to pause · Tap side cards to switch
+        All reels auto-play &amp; slide horizontally · Tap any side reel to focus or click Sound On
       </p>
     </section>
   );
