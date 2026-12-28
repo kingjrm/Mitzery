@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { assertSameOrigin, withNoStore } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,10 @@ const COOKIE_NAMES = [
  * Reliable owner sign-out endpoint that explicitly expires all Auth.js session
  * cookies across both production HTTPS and local HTTP environments.
  */
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
+
   const response = NextResponse.json({ ok: true, redirectTo: "/admin/login" });
 
   for (const name of COOKIE_NAMES) {
@@ -32,5 +36,5 @@ export async function POST() {
     });
   }
 
-  return response;
+  return withNoStore(response);
 }

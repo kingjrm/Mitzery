@@ -164,7 +164,7 @@ export function ConfessionSection({
           startedAt: startedAtRef.current,
         }),
       });
-      const data = (await response.json()) as {
+      const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         referenceCode?: string;
         error?: string;

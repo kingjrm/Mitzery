@@ -9,8 +9,13 @@ import {
   resetRateLimit,
 } from "@/lib/rate-limit";
 
-const LOGIN_MAX_ATTEMPTS = 6;
+const LOGIN_MAX_ATTEMPTS_PER_ACCOUNT = 6;
+const LOGIN_MAX_ATTEMPTS_PER_IP = 20;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+// Dummy bcrypt hash for constant-time comparison when the email does not exist
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$CwTycUXWue0Thq9StjUM0uJ8uT.wM0tG5d2F6w2H7q0P8r9s1t2uW";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -55,61 +60,73 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           ? getClientFingerprint(request.headers)
           : "unknown";
         const limitKey = `${fingerprint}:${parsed.data.email}`;
-        const rate = await consumeRateLimit(
-          "admin_login",
-          limitKey,
-          LOGIN_MAX_ATTEMPTS,
-          LOGIN_WINDOW_MS
-        );
 
-        if (!rate.allowed) {
+        const [accountRate, ipRate] = await Promise.all([
+          consumeRateLimit(
+            "admin_login",
+            limitKey,
+            LOGIN_MAX_ATTEMPTS_PER_ACCOUNT,
+            LOGIN_WINDOW_MS
+          ),
+          consumeRateLimit(
+            "admin_login_ip",
+            fingerprint,
+            LOGIN_MAX_ATTEMPTS_PER_IP,
+            LOGIN_WINDOW_MS
+          ),
+        ]);
+
+        if (!accountRate.allowed || !ipRate.allowed) {
           throw new Error("TOO_MANY_ATTEMPTS");
         }
 
-        const owner = await prisma.owner.findUnique({
-          where: { email: parsed.data.email },
-          select: {
-            id: true,
-            email: true,
-            displayName: true,
-            passwordHash: true,
-            role: true,
-          },
-        });
+        try {
+          const owner = await prisma.owner.findUnique({
+            where: { email: parsed.data.email },
+            select: {
+              id: true,
+              email: true,
+              displayName: true,
+              passwordHash: true,
+              role: true,
+            },
+          });
 
-        // Constant-time guard even when account is not found
-        if (!owner || owner.role !== "OWNER") {
-          await bcrypt.compare(
+          // Constant-time guard even when account is not found
+          if (!owner || owner.role !== "OWNER") {
+            await bcrypt.compare(parsed.data.password, DUMMY_PASSWORD_HASH);
+            return null;
+          }
+
+          const isValid = await bcrypt.compare(
             parsed.data.password,
-            "$2b$12$CwTycUXWue0Thq9StjUM0uJ8uT.wM0tG5d2F6w2H7q0P8r9s1t2uW"
+            owner.passwordHash
           );
+          if (!isValid) {
+            return null;
+          }
+
+          await Promise.all([
+            resetRateLimit("admin_login", limitKey),
+            resetRateLimit("admin_login_ip", fingerprint),
+            prisma.owner
+              .update({
+                where: { id: owner.id },
+                data: { lastLoginAt: new Date() },
+              })
+              .catch(() => undefined),
+          ]);
+
+          return {
+            id: owner.id,
+            email: owner.email,
+            name: owner.displayName,
+            role: "OWNER",
+          };
+        } catch (err) {
+          console.error("[auth] Owner lookup failed:", err instanceof Error ? err.message : "unknown");
           return null;
         }
-
-        const isValid = await bcrypt.compare(
-          parsed.data.password,
-          owner.passwordHash
-        );
-        if (!isValid) {
-          return null;
-        }
-
-        await Promise.all([
-          resetRateLimit("admin_login", limitKey),
-          prisma.owner
-            .update({
-              where: { id: owner.id },
-              data: { lastLoginAt: new Date() },
-            })
-            .catch(() => undefined),
-        ]);
-
-        return {
-          id: owner.id,
-          email: owner.email,
-          name: owner.displayName,
-          role: "OWNER",
-        };
       },
     }),
   ],
@@ -145,20 +162,44 @@ export interface VerifiedOwnerSession {
   };
 }
 
+/**
+ * Verifies the Auth.js JWT AND confirms the owner record still exists with
+ * role OWNER in PostgreSQL (fails closed on any error or revocation).
+ */
 export async function requireOwnerSession(): Promise<VerifiedOwnerSession | null> {
-  const session = await auth();
-  if (
-    !session?.user?.id ||
-    (session.user as { role?: string }).role !== "OWNER"
-  ) {
+  try {
+    const session = await auth();
+    if (
+      !session?.user?.id ||
+      (session.user as { role?: string }).role !== "OWNER"
+    ) {
+      return null;
+    }
+
+    const owner = await prisma.owner.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        role: true,
+      },
+    });
+
+    if (!owner || owner.role !== "OWNER") {
+      return null;
+    }
+
+    return {
+      user: {
+        id: owner.id,
+        name: owner.displayName || "Mitzuki",
+        email: owner.email,
+        role: "OWNER",
+      },
+    };
+  } catch (err) {
+    console.error("[auth] Session verification failed:", err instanceof Error ? err.message : "unknown");
     return null;
   }
-  return {
-    user: {
-      id: session.user.id,
-      name: session.user.name || "Mitzuki",
-      email: session.user.email || "",
-      role: "OWNER",
-    },
-  };
 }

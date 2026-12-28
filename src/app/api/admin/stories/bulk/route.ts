@@ -2,28 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireOwnerSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  assertSameOrigin,
+  parseJsonBody,
+  safeErrorResponse,
+  safeIdSchema,
+  withNoStore,
+} from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 
 const bulkSchema = z.object({
-  ids: z.array(z.string().min(1)).min(1).max(200),
+  ids: z.array(safeIdSchema).min(1).max(200),
   action: z.enum(["mark_read", "mark_unread", "archive", "restore", "delete"]),
 });
 
 export async function POST(req: NextRequest) {
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
+
   const session = await requireOwnerSession();
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return withNoStore(
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
-  }
+  const bodyResult = await parseJsonBody(req, 32 * 1024);
+  if (!bodyResult.ok) return bodyResult.response;
 
-  const parsed = bulkSchema.safeParse(body);
+  const parsed = bulkSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid bulk request." }, { status: 400 });
   }
@@ -63,11 +71,12 @@ export async function POST(req: NextRequest) {
       resultCount = r.count;
     }
 
-    return NextResponse.json({ ok: true, affected: resultCount });
-  } catch {
-    return NextResponse.json(
-      { error: "Bulk update failed." },
-      { status: 500 }
+    return withNoStore(NextResponse.json({ ok: true, affected: resultCount }));
+  } catch (err) {
+    return safeErrorResponse(
+      "admin/stories/bulk:POST",
+      err,
+      "Bulk update failed."
     );
   }
 }

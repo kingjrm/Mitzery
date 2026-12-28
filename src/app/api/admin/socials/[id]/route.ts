@@ -3,6 +3,13 @@ import { requireOwnerSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { socialLinkInputSchema } from "@/lib/validators";
 import { publishSiteUpdate } from "@/lib/realtime";
+import {
+  assertSameOrigin,
+  parseJsonBody,
+  safeErrorResponse,
+  safeIdSchema,
+  withNoStore,
+} from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -10,20 +17,28 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
+
   const session = await requireOwnerSession();
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return withNoStore(
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    );
   }
 
   const { id } = await context.params;
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
+  if (!safeIdSchema.safeParse(id).success) {
+    return NextResponse.json(
+      { error: "Invalid social link ID." },
+      { status: 400 }
+    );
   }
 
-  const parsed = socialLinkInputSchema.partial().safeParse(body);
+  const bodyResult = await parseJsonBody(req, 32 * 1024);
+  if (!bodyResult.ok) return bodyResult.response;
+
+  const parsed = socialLinkInputSchema.partial().safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message || "Invalid link fields." },
@@ -40,33 +55,47 @@ export async function PATCH(
       },
     });
     publishSiteUpdate("socials_updated");
-    return NextResponse.json({ socialLink });
-  } catch {
-    return NextResponse.json(
-      { error: "Social link not found." },
-      { status: 404 }
+    return withNoStore(NextResponse.json({ socialLink }));
+  } catch (err) {
+    return safeErrorResponse(
+      "admin/socials/[id]:PATCH",
+      err,
+      "Could not update social link."
     );
   }
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
+
   const session = await requireOwnerSession();
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return withNoStore(
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    );
   }
 
   const { id } = await context.params;
+  if (!safeIdSchema.safeParse(id).success) {
+    return NextResponse.json(
+      { error: "Invalid social link ID." },
+      { status: 400 }
+    );
+  }
+
   try {
     await prisma.socialLink.delete({ where: { id } });
     publishSiteUpdate("socials_updated");
-    return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Social link not found." },
-      { status: 404 }
+    return withNoStore(NextResponse.json({ ok: true }));
+  } catch (err) {
+    return safeErrorResponse(
+      "admin/socials/[id]:DELETE",
+      err,
+      "Could not delete social link."
     );
   }
 }

@@ -8,13 +8,27 @@ interface RateLimitResult {
 }
 
 const memoryFallback = new Map<string, { count: number; resetAt: number }>();
+const MAX_MEMORY_ENTRIES = 10_000;
+
+let ephemeralSalt: string | null = null;
 
 function getHmacSecret(): string {
-  return (
-    process.env.RATE_LIMIT_SECRET ||
-    process.env.AUTH_SECRET ||
-    "ephemeral-local-dev-salt-do-not-use-in-prod"
-  );
+  const configured =
+    process.env.RATE_LIMIT_SECRET?.trim() || process.env.AUTH_SECRET?.trim();
+  if (configured) {
+    return configured;
+  }
+
+  // Never fall back to a hardcoded static string in source code.
+  if (!ephemeralSalt) {
+    if (process.env.NODE_ENV === "production") {
+      console.warn(
+        "[rate-limit] Neither RATE_LIMIT_SECRET nor AUTH_SECRET is set; using process-local CSPRNG salt."
+      );
+    }
+    ephemeralSalt = crypto.randomBytes(32).toString("hex");
+  }
+  return ephemeralSalt;
 }
 
 /**
@@ -22,17 +36,34 @@ function getHmacSecret(): string {
  * are never stored in PostgreSQL or attached to story submissions.
  */
 export function hashRateLimitKey(scope: string, identifier: string): string {
+  const safeScope = scope.slice(0, 64);
+  const safeIdentifier = identifier.slice(0, 128);
   return crypto
     .createHmac("sha256", getHmacSecret())
-    .update(`${scope}:${identifier}`)
+    .update(`${safeScope}:${safeIdentifier}`)
     .digest("hex");
 }
 
 export function getClientFingerprint(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for");
   const realIp = headers.get("x-real-ip");
-  const ip = forwarded?.split(",")[0]?.trim() || realIp?.trim() || "unknown";
-  return ip;
+  const raw = forwarded?.split(",")[0]?.trim() || realIp?.trim() || "unknown";
+  // Strip unexpected characters and bound length to prevent cache/key inflation
+  const cleaned = raw.replace(/[^a-fA-F0-9.:]/g, "").slice(0, 64);
+  return cleaned || "unknown";
+}
+
+function pruneMemoryFallback(nowMs: number) {
+  if (memoryFallback.size < MAX_MEMORY_ENTRIES) return;
+  for (const [key, entry] of memoryFallback.entries()) {
+    if (entry.resetAt <= nowMs) {
+      memoryFallback.delete(key);
+    }
+  }
+  // Hard cap fallback map if still full under extreme traffic
+  if (memoryFallback.size >= MAX_MEMORY_ENTRIES) {
+    memoryFallback.clear();
+  }
 }
 
 export async function checkRateLimit(
@@ -129,12 +160,13 @@ export async function consumeRateLimit(
       resetAt: updated.resetAt,
     };
   } catch {
-    // Safe in-memory fallback if DB is briefly unreachable during dev
+    // Safe bounded in-memory fallback if DB is briefly unreachable
     const nowMs = Date.now();
+    pruneMemoryFallback(nowMs);
     const entry = memoryFallback.get(keyHash);
     if (!entry || entry.resetAt <= nowMs) {
       memoryFallback.set(keyHash, { count: 1, resetAt: nowMs + windowMs });
-      return { allowed: true, remaining: limit - 1, resetAt: nextReset };
+      return { allowed: true, remaining: Math.max(0, limit - 1), resetAt: nextReset };
     }
     if (entry.count >= limit) {
       return {

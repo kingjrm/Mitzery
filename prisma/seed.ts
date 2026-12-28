@@ -61,6 +61,9 @@ async function main() {
   const ownerName = process.env.OWNER_NAME?.trim() || "Mitzuki";
 
   if (rawEmail && rawPassword) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      throw new Error("OWNER_EMAIL must be a valid email address.");
+    }
     if (rawPassword.length < 12) {
       throw new Error("OWNER_PASSWORD must be at least 12 characters long.");
     }

@@ -6,6 +6,15 @@ import type { PublicAnnouncement } from "@/lib/site-data";
 import { formatShortDate } from "@/lib/dates";
 import { WaxSeal } from "@/components/ui/DangoMark";
 
+function isSafeClientUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 interface LiveAnnouncementPopupProps {
   announcement: PublicAnnouncement | null;
   onDismiss: () => void;
@@ -134,7 +143,7 @@ export function LiveAnnouncementPopup({
               </p>
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t-2 border-obsidian pt-5">
-                {announcement.ctaUrl ? (
+                {announcement.ctaUrl && isSafeClientUrl(announcement.ctaUrl) ? (
                   <a
                     href={announcement.ctaUrl}
                     target="_blank"

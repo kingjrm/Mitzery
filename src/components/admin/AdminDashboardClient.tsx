@@ -344,13 +344,20 @@ export function AdminDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(d.error || "Could not update story.");
+      }
       const { story } = (await res.json()) as { story: AdminStory };
       setStories((prev) => prev.map((item) => (item.id === id ? story : item)));
       void fetchStories();
       if (successMsg) flashToast(successMsg);
-    } catch {
-      flashToast("Could not update story.");
+    } catch (err) {
+      flashToast(err instanceof Error ? err.message : "Could not update story.");
     }
   }
 
@@ -367,18 +374,28 @@ export function AdminDashboardClient({
       return;
     }
 
-    const res = await fetch("/api/admin/stories/bulk", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: selectedIds, action }),
-    });
-    if (!res.ok) {
-      flashToast("Bulk action failed.");
-      return;
+    try {
+      const res = await fetch("/api/admin/stories/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds, action }),
+      });
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        flashToast(d.error || "Bulk action failed.");
+        return;
+      }
+      const count = selectedIds.length;
+      setSelectedIds([]);
+      flashToast(`Updated ${count} stories.`);
+      await fetchStories();
+    } catch {
+      flashToast("Network error during bulk update.");
     }
-    setSelectedIds([]);
-    flashToast(`Updated ${selectedIds.length} stories.`);
-    await fetchStories();
   }
 
   function toggleSelectedId(id: string) {
@@ -408,12 +425,21 @@ export function AdminDashboardClient({
   async function deleteStory(id: string) {
     if (!window.confirm("Permanently delete this story? This cannot be undone."))
       return;
-    const res = await fetch(`/api/admin/stories/${id}`, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/admin/stories/${id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        flashToast(d.error || "Could not delete story.");
+        return;
+      }
       flashToast("Story deleted permanently.");
       await fetchStories();
-    } else {
-      flashToast("Could not delete story.");
+    } catch {
+      flashToast("Network error while deleting story.");
     }
   }
 
@@ -459,13 +485,23 @@ export function AdminDashboardClient({
         }),
       });
 
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
       if (!res.ok) {
-        const d = (await res.json()) as { error?: string };
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
         flashToast(d.error || "Could not save announcement.");
         return;
       }
 
-      const refreshed = await fetch("/api/admin/announcements");
+      const refreshed = await fetch("/api/admin/announcements", {
+        cache: "no-store",
+      });
+      if (!refreshed.ok) {
+        flashToast("Saved, but failed to refresh list. Please reload.");
+        return;
+      }
       const data = (await refreshed.json()) as {
         announcements: AdminAnnouncement[];
       };
@@ -478,44 +514,69 @@ export function AdminDashboardClient({
             ? "Announcement updated."
             : "Announcement saved."
       );
+    } catch {
+      flashToast("Network error while saving announcement.");
     } finally {
       setSavingAnn(false);
     }
   }
 
   async function quickTogglePopup(a: AdminAnnouncement) {
-    const res = await fetch(`/api/admin/announcements/${a.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        showAsPopup: !a.showAsPopup,
-        isPublished: !a.showAsPopup ? true : a.isPublished,
-      }),
-    });
-    if (!res.ok) {
-      flashToast("Could not toggle popup.");
-      return;
+    try {
+      const res = await fetch(`/api/admin/announcements/${a.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          showAsPopup: !a.showAsPopup,
+          isPublished: !a.showAsPopup ? true : a.isPublished,
+        }),
+      });
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        flashToast(d.error || "Could not toggle popup.");
+        return;
+      }
+      const refreshed = await fetch("/api/admin/announcements", {
+        cache: "no-store",
+      });
+      if (!refreshed.ok) throw new Error("Refresh failed");
+      const data = (await refreshed.json()) as {
+        announcements: AdminAnnouncement[];
+      };
+      setAnnouncements(data.announcements);
+      flashToast(
+        !a.showAsPopup
+          ? "Popup is now LIVE on the main site!"
+          : "Popup turned off."
+      );
+    } catch {
+      flashToast("Could not toggle popup right now.");
     }
-    const refreshed = await fetch("/api/admin/announcements");
-    const data = (await refreshed.json()) as {
-      announcements: AdminAnnouncement[];
-    };
-    setAnnouncements(data.announcements);
-    flashToast(
-      !a.showAsPopup
-        ? "Popup is now LIVE on the main site!"
-        : "Popup turned off."
-    );
   }
 
   async function deleteAnnouncement(id: string) {
     if (!window.confirm("Delete this announcement?")) return;
-    const res = await fetch(`/api/admin/announcements/${id}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/admin/announcements/${id}`, {
+        method: "DELETE",
+      });
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        flashToast(d.error || "Could not delete announcement.");
+        return;
+      }
       setAnnouncements((prev) => prev.filter((a) => a.id !== id));
       flashToast("Announcement deleted.");
+    } catch {
+      flashToast("Network error while deleting announcement.");
     }
   }
 
@@ -528,40 +589,49 @@ export function AdminDashboardClient({
       : "/api/admin/socials";
     const method = isEdit ? "PATCH" : "POST";
 
-    const res = await fetch(endpoint, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        platform: socForm.platform,
-        label: socForm.label,
-        handle: socForm.handle || null,
-        description: socForm.description || null,
-        url: socForm.url,
-        isVisible: socForm.isVisible,
-        sortOrder: Number(socForm.sortOrder) || 0,
-      }),
-    });
+    try {
+      const res = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          platform: socForm.platform,
+          label: socForm.label,
+          handle: socForm.handle || null,
+          description: socForm.description || null,
+          url: socForm.url,
+          isVisible: socForm.isVisible,
+          sortOrder: Number(socForm.sortOrder) || 0,
+        }),
+      });
 
-    if (!res.ok) {
-      const d = (await res.json()) as { error?: string };
-      flashToast(d.error || "Could not save link.");
-      return;
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        flashToast(d.error || "Could not save link.");
+        return;
+      }
+
+      const refreshed = await fetch("/api/admin/socials", { cache: "no-store" });
+      if (!refreshed.ok) throw new Error("Refresh failed");
+      const data = (await refreshed.json()) as { socialLinks: AdminSocialLink[] };
+      setSocials(data.socialLinks);
+      setSocForm({
+        id: "",
+        platform: "OTHER",
+        label: "",
+        handle: "",
+        description: "",
+        url: "",
+        isVisible: true,
+        sortOrder: data.socialLinks.length + 1,
+      });
+      flashToast(isEdit ? "Social link updated." : "Social link added.");
+    } catch {
+      flashToast("Network error while saving social link.");
     }
-
-    const refreshed = await fetch("/api/admin/socials");
-    const data = (await refreshed.json()) as { socialLinks: AdminSocialLink[] };
-    setSocials(data.socialLinks);
-    setSocForm({
-      id: "",
-      platform: "OTHER",
-      label: "",
-      handle: "",
-      description: "",
-      url: "",
-      isVisible: true,
-      sortOrder: data.socialLinks.length + 1,
-    });
-    flashToast(isEdit ? "Social link updated." : "Social link added.");
   }
 
   async function moveSocial(index: number, delta: -1 | 1) {
@@ -570,37 +640,63 @@ export function AdminDashboardClient({
     const a = socials[index];
     const b = socials[target];
 
-    await Promise.all([
-      fetch(`/api/admin/socials/${a.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sortOrder: b.sortOrder }),
-      }),
-      fetch(`/api/admin/socials/${b.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sortOrder: a.sortOrder }),
-      }),
-    ]);
+    try {
+      const [resA, resB] = await Promise.all([
+        fetch(`/api/admin/socials/${a.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sortOrder: b.sortOrder }),
+        }),
+        fetch(`/api/admin/socials/${b.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sortOrder: a.sortOrder }),
+        }),
+      ]);
 
-    const refreshed = await fetch("/api/admin/socials");
-    const data = (await refreshed.json()) as { socialLinks: AdminSocialLink[] };
-    setSocials(data.socialLinks);
-    flashToast("Order updated.");
+      if (resA.status === 401 || resB.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!resA.ok || !resB.ok) {
+        flashToast("Could not reorder links.");
+        return;
+      }
+
+      const refreshed = await fetch("/api/admin/socials", { cache: "no-store" });
+      if (!refreshed.ok) throw new Error("Refresh failed");
+      const data = (await refreshed.json()) as { socialLinks: AdminSocialLink[] };
+      setSocials(data.socialLinks);
+      flashToast("Order updated.");
+    } catch {
+      flashToast("Network error while reordering.");
+    }
   }
 
   async function deleteSocial(id: string) {
     if (!window.confirm("Remove this social link?")) return;
-    const res = await fetch(`/api/admin/socials/${id}`, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/admin/socials/${id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        flashToast(d.error || "Could not remove social link.");
+        return;
+      }
       setSocials((prev) => prev.filter((l) => l.id !== id));
       flashToast("Social link removed.");
+    } catch {
+      flashToast("Network error while removing link.");
     }
   }
 
-  // Settings update
+  // Settings update (with optimistic rollback on failure)
   async function saveSettings(patch: Partial<AdminSettings>) {
     setSavingSettings(true);
+    const previous = settings;
     setSettings((p) => ({ ...p, ...patch }));
     try {
       const res = await fetch("/api/admin/settings", {
@@ -608,7 +704,14 @@ export function AdminDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(d.error || "Could not save settings.");
+      }
       const data = (await res.json()) as { settings: AdminSettings };
       setSettings({
         submissionsEnabled: data.settings.submissionsEnabled,
@@ -618,8 +721,9 @@ export function AdminDashboardClient({
         maxStoryLength: data.settings.maxStoryLength,
       });
       flashToast("Settings synced live.");
-    } catch {
-      flashToast("Could not save settings.");
+    } catch (err) {
+      setSettings(previous);
+      flashToast(err instanceof Error ? err.message : "Could not save settings.");
     } finally {
       setSavingSettings(false);
     }

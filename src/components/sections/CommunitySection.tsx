@@ -7,6 +7,15 @@ import type { PublicAnnouncement } from "@/lib/site-data";
 import { formatShortDate } from "@/lib/dates";
 import { HankoStamp } from "@/components/ui/DangoMark";
 
+function isSafeClientUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 const COMMUNITY_GUIDELINES = [
   {
     number: "01",
@@ -195,7 +204,7 @@ export function CommunitySection({
                     <p className="mt-2 text-sm leading-relaxed text-slate-ink whitespace-pre-line">
                       {item.body}
                     </p>
-                    {item.ctaUrl && (
+                    {item.ctaUrl && isSafeClientUrl(item.ctaUrl) && (
                       <div className="mt-4">
                         <a
                           href={item.ctaUrl}

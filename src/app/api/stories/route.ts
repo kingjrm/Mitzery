@@ -10,6 +10,13 @@ import {
   generateReferenceCode,
   hashStoryContent,
 } from "@/lib/security";
+import {
+  assertSameOrigin,
+  getPrismaErrorCode,
+  parseJsonBody,
+  safeErrorResponse,
+  withNoStore,
+} from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +26,7 @@ const BURST_LIMIT_PER_WINDOW = 10;
 const BURST_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
 const DUPLICATE_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
 const MIN_ELAPSED_MS = 2500;
+const MAX_STORY_BODY_BYTES = 32 * 1024;
 
 function formatResetCountdown(resetAt: Date): string {
   const diffMs = Math.max(60_000, resetAt.getTime() - Date.now());
@@ -34,40 +42,39 @@ function formatResetCountdown(resetAt: Date): string {
  * Returns ONLY the caller's anonymous remaining daily quota (never any stories).
  */
 export async function GET(req: NextRequest) {
-  const fingerprint = getClientFingerprint(req.headers);
-  const daily = await checkRateLimit(
-    "story_submit_daily",
-    fingerprint,
-    DAILY_SUBMISSION_LIMIT,
-    DAILY_WINDOW_MS
-  );
+  try {
+    const fingerprint = getClientFingerprint(req.headers);
+    const daily = await checkRateLimit(
+      "story_submit_daily",
+      fingerprint,
+      DAILY_SUBMISSION_LIMIT,
+      DAILY_WINDOW_MS
+    );
 
-  return NextResponse.json(
-    {
-      dailyLimit: DAILY_SUBMISSION_LIMIT,
-      remainingToday: daily.remaining,
-      resetAt: daily.allowed ? null : daily.resetAt.toISOString(),
-    },
-    {
-      headers: {
-        "Cache-Control": "no-store, max-age=0",
-      },
-    }
-  );
+    return withNoStore(
+      NextResponse.json({
+        dailyLimit: DAILY_SUBMISSION_LIMIT,
+        remainingToday: daily.remaining,
+        resetAt: daily.allowed ? null : daily.resetAt.toISOString(),
+      })
+    );
+  } catch (err) {
+    return safeErrorResponse(
+      "stories:GET",
+      err,
+      "Unable to check daily limit right now."
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request payload." },
-      { status: 400 }
-    );
-  }
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
 
-  const parsed = storySubmissionSchema.safeParse(body);
+  const bodyResult = await parseJsonBody(req, MAX_STORY_BODY_BYTES);
+  if (!bodyResult.ok) return bodyResult.response;
+
+  const parsed = storySubmissionSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     const firstError =
       parsed.error.issues[0]?.message || "Please check your submission fields.";
@@ -223,8 +230,7 @@ export async function POST(req: NextRequest) {
         });
         break;
       } catch (err) {
-        const prismaErr = err as { code?: string };
-        if (prismaErr?.code !== "P2002" || attempt === 2) {
+        if (getPrismaErrorCode(err) !== "P2002" || attempt === 2) {
           throw err;
         }
       }
@@ -242,28 +248,27 @@ export async function POST(req: NextRequest) {
       DAILY_WINDOW_MS
     );
 
-    return NextResponse.json(
-      {
-        ok: true,
-        referenceCode: created.referenceCode,
-        createdAt: created.createdAt.toISOString(),
-        dailyLimit: DAILY_SUBMISSION_LIMIT,
-        remainingToday: consumedDaily.remaining,
-        resetAt:
-          consumedDaily.remaining === 0
-            ? consumedDaily.resetAt.toISOString()
-            : null,
-      },
-      { status: 201 }
+    return withNoStore(
+      NextResponse.json(
+        {
+          ok: true,
+          referenceCode: created.referenceCode,
+          createdAt: created.createdAt.toISOString(),
+          dailyLimit: DAILY_SUBMISSION_LIMIT,
+          remainingToday: consumedDaily.remaining,
+          resetAt:
+            consumedDaily.remaining === 0
+              ? consumedDaily.resetAt.toISOString()
+              : null,
+        },
+        { status: 201 }
+      )
     );
   } catch (error) {
-    console.error("Story submission error:", error);
-    return NextResponse.json(
-      {
-        error:
-          "We could not slip your letter into the mailbox right now. Please try again in a moment.",
-      },
-      { status: 500 }
+    return safeErrorResponse(
+      "stories:POST",
+      error,
+      "We could not slip your letter into the mailbox right now. Please try again in a moment."
     );
   }
 }
