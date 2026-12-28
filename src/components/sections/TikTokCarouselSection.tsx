@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -87,6 +87,7 @@ export function TikTokCarouselSection() {
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   const [progressKey, setProgressKey] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
 
   // Wave 1: center immediately | Wave 2: side cards (+350ms) | Wave 3: remaining (+1100ms)
   useEffect(() => {
@@ -132,6 +133,26 @@ export function TikTokCarouselSection() {
   const selectReel = useCallback((idx: number) => {
     setActiveIndex(idx);
     setProgressKey((k) => k + 1);
+    setAutoSlide(false);
+  }, []);
+
+  // Pause auto-scroll whenever the user taps directly inside a TikTok iframe
+  useEffect(() => {
+    const handleWindowBlur = () => {
+      window.setTimeout(() => {
+        const el = document.activeElement;
+        if (
+          el &&
+          el.tagName === "IFRAME" &&
+          sectionRef.current?.contains(el)
+        ) {
+          setAutoSlide(false);
+        }
+      }, 0);
+    };
+
+    window.addEventListener("blur", handleWindowBlur);
+    return () => window.removeEventListener("blur", handleWindowBlur);
   }, []);
 
   // Always auto-slides on its own unless user explicitly clicks Pause
@@ -147,6 +168,7 @@ export function TikTokCarouselSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="reels"
       className="relative overflow-hidden border-b-2 border-electro-line bg-obsidian py-20 text-paper lg:py-24"
       style={{
@@ -276,6 +298,7 @@ export function TikTokCarouselSection() {
               <motion.article
                 key={reel.id}
                 initial={false}
+                onPointerDown={() => setAutoSlide(false)}
                 animate={{
                   x: translateX,
                   scale,
