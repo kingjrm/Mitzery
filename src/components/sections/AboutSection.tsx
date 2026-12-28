@@ -89,7 +89,7 @@ export function AboutSection({
             <h2 className="mt-5 font-display text-[clamp(3.6rem,8vw,6.8rem)] uppercase leading-[0.9] tracking-[-0.01em] text-paper">
               FIND THE
               <br />
-              <span className="text-electro-bright">STORYTELLER</span>
+              <span className="text-electro-bright">ISTURI-TELLER</span>
             </h2>
 
             <p className="mt-7 max-w-xl text-base sm:text-[17px] leading-[1.75] text-ash">
