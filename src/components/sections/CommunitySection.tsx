@@ -12,7 +12,7 @@ import {
   Hash,
   MapPin,
   Megaphone,
-  Radio,
+  Pin,
 } from "lucide-react";
 import type { PublicAnnouncement } from "@/lib/site-data";
 import { formatShortDate } from "@/lib/dates";
@@ -61,6 +61,46 @@ const COMMUNITY_GUIDELINES = [
   },
 ];
 
+// Deterministic playful tilt so SSR/CSR match with zero hydration mismatch
+const NOTE_TILTS = [-2.2, 1.8, -1.2, 2.4, -1.8, 1.2];
+
+function getStickyStyle(kind: PublicAnnouncement["kind"]) {
+  if (kind === "GIVEAWAY") {
+    return {
+      paper: "#F6D47A",
+      fold: "#D7AF47",
+      tape: "rgba(124, 58, 237, 0.78)",
+      pinColor: "#E14D8C",
+      tagBg: "#0D0A14",
+      tagInk: "#F6D47A",
+      label: "GIVEAWAY",
+      jp: "特別企画",
+    };
+  }
+  if (kind === "EVENT") {
+    return {
+      paper: "#F8C8DD",
+      fold: "#DC9EB9",
+      tape: "rgba(229, 184, 90, 0.85)",
+      pinColor: "#7C3AED",
+      tagBg: "#0D0A14",
+      tagInk: "#F8C8DD",
+      label: "EVENT",
+      jp: "開催案内",
+    };
+  }
+  return {
+    paper: "#E9E1FA",
+    fold: "#C7B6E8",
+    tape: "rgba(225, 77, 140, 0.75)",
+    pinColor: "#E5B85A",
+    tagBg: "#2E1065",
+    tagInk: "#F2EFF5",
+    label: "NOTICE",
+    jp: "お知らせ",
+  };
+}
+
 export function CommunitySection({
   announcements,
   discordUrl,
@@ -104,13 +144,11 @@ export function CommunitySection({
           "radial-gradient(circle at 14% 26%, rgba(124, 58, 237, 0.28), transparent 52%), radial-gradient(circle at 88% 78%, rgba(225, 77, 140, 0.14), transparent 46%)",
       }}
     >
-      {/* Subtle Electro halftone texture */}
       <div
         aria-hidden="true"
         className="halftone-electro pointer-events-none absolute inset-0 opacity-[0.16]"
       />
 
-      {/* Giant subtle kanji watermark */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -right-8 top-10 select-none font-jp text-[clamp(8rem,20vw,17rem)] font-black leading-none text-paper/[0.03]"
@@ -139,20 +177,19 @@ export function CommunitySection({
           </p>
         </div>
 
-        {/* Discord Shrine Edict Pass + Dark Electro Notice Board */}
+        {/* Discord Shrine Pass + Unique Animated Sticky-Notes Bulletin Board */}
         <div className="mt-14 grid gap-10 lg:grid-cols-12 items-start">
           {/* Left: Inazuma Discord Shrine Pass */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-4">
             <motion.div
               whileHover={{ y: -4 }}
               transition={{ type: "spring", stiffness: 280, damping: 22 }}
-              className="relative overflow-hidden border-2 border-electro-bright bg-euthymia shadow-[14px_14px_0px_#7c3aed]"
+              className="relative overflow-hidden border-2 border-electro-bright bg-euthymia shadow-[12px_12px_0px_#7c3aed]"
             >
-              {/* Thin imperial-gold & electro top bar */}
               <div className="h-1.5 w-full bg-gradient-to-r from-electro via-gold to-sakura" />
 
-              <div className="p-7 sm:p-9">
-                <div className="flex items-center justify-between border-b border-electro-line pb-5">
+              <div className="p-6 sm:p-8">
+                <div className="flex items-center justify-between border-b border-electro-line pb-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center border border-gold/70 bg-obsidian">
                       <ElectroCrest className="h-6 w-6 text-electro-glow" />
@@ -169,7 +206,7 @@ export function CommunitySection({
                   <HankoStamp text="入室" className="text-electro-glow" />
                 </div>
 
-                <h3 className="mt-6 font-display text-4xl sm:text-5xl uppercase leading-[0.94] text-paper">
+                <h3 className="mt-5 font-display text-3xl sm:text-4xl uppercase leading-[0.94] text-paper">
                   ENTER THE{" "}
                   <span className="text-electro-glow">DANGO SHRINE</span>
                 </h3>
@@ -179,8 +216,7 @@ export function CommunitySection({
                   loveliest night owls on Discord.
                 </p>
 
-                {/* Preview of channels inside the server */}
-                <div className="mt-6 space-y-1.5 font-mono text-xs">
+                <div className="mt-5 space-y-1.5 font-mono text-xs">
                   {SHRINE_CHANNELS.map((ch) => (
                     <div
                       key={ch.name}
@@ -195,8 +231,7 @@ export function CommunitySection({
                   ))}
                 </div>
 
-                {/* Invite bar + Copy + Join */}
-                <div className="mt-6 border border-electro-line bg-obsidian px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div className="mt-5 border border-electro-line bg-obsidian px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <span className="truncate font-mono text-[11px] font-bold text-gold">
                     {displayInvite}
                   </span>
@@ -233,129 +268,222 @@ export function CommunitySection({
             </motion.div>
           </div>
 
-          {/* Right: Dark Electro Dispatch Notice Board */}
-          <div className="lg:col-span-7 border-2 border-electro-line bg-euthymia shadow-[12px_12px_0px_#160f26]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-electro-line bg-obsidian px-6 py-4 sm:px-8">
+          {/* Right: Handcrafted Pinned Sticky-Notes Shrine Board */}
+          <div className="lg:col-span-8 relative border-2 border-gold/55 bg-[#140d22] p-5 sm:p-8 shadow-[14px_14px_0px_#1d1333]">
+            {/* Subtle wooden/brass frame corner pins */}
+            {["left-2.5 top-2.5", "right-2.5 top-2.5", "left-2.5 bottom-2.5", "right-2.5 bottom-2.5"].map(
+              (pos) => (
+                <span
+                  key={pos}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute ${pos} h-2.5 w-2.5 rounded-full border border-obsidian bg-gold/85`}
+                />
+              )
+            )}
+
+            {/* Fine corkboard / grid pattern */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-20"
+              style={{
+                backgroundImage:
+                  "radial-gradient(rgba(229, 184, 90, 0.32) 1px, transparent 1.2px)",
+                backgroundSize: "18px 18px",
+              }}
+            />
+
+            {/* Board Title Plate */}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-gold/35 pb-4 mb-8">
               <div className="flex items-center gap-2.5">
-                <Radio className="h-4 w-4 text-gold" />
+                <Pin className="h-4 w-4 text-sakura-soft rotate-45" />
                 <h3 className="font-display text-2xl sm:text-3xl uppercase leading-none text-paper">
-                  NOTICE BOARD
+                  SHRINE PIN BOARD
                 </h3>
               </div>
-              <span className="border border-gold/60 bg-gold/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
-                掲示板 · LIVE FEED
+              <span className="border border-gold/60 bg-obsidian/80 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
+                掲示板 · {orderedDispatches.length}{" "}
+                {orderedDispatches.length === 1 ? "NOTE" : "NOTES"}
               </span>
             </div>
 
-            <div className="p-6 sm:p-8">
-              {orderedDispatches.length === 0 ? (
-                <div className="border border-dashed border-electro-line bg-obsidian/55 px-6 py-14 text-center">
-                  <p className="font-jp text-3xl font-black text-electro-glow/35">
+            {orderedDispatches.length === 0 ? (
+              /* Lonely Pinned Sticky Note Empty State */
+              <div className="relative z-10 flex justify-center py-8 sm:py-12">
+                <motion.div
+                  initial={{ opacity: 0, rotate: -4, y: 18 }}
+                  whileInView={{ opacity: 1, rotate: -1.8, y: 0 }}
+                  whileHover={{ rotate: 0, y: -6, scale: 1.02 }}
+                  viewport={{ once: true, amount: 0.4 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 20 }}
+                  className="relative w-full max-w-sm bg-[#E9E1FA] p-7 text-center text-obsidian shadow-[0_18px_36px_rgba(0,0,0,0.5)]"
+                >
+                  {/* Washi tape strip */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-3.5 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-2 bg-sakura/80 shadow-sm"
+                  />
+                  <p className="font-jp text-3xl font-black text-electro/40">
                     静かな夜
                   </p>
-                  <p className="mt-3 font-display text-2xl uppercase text-paper">
-                    NO DISPATCHES POSTED TONIGHT.
+                  <p className="mt-3 font-display text-2xl uppercase leading-tight text-obsidian">
+                    Quiet night at the shrine.
                   </p>
-                  <p className="mx-auto mt-2 max-w-md font-mono text-xs leading-relaxed text-ash">
-                    Check Discord for spontaneous watch nights, cosplay drops,
-                    giveaways, and fresh Dango announcements.
+                  <p className="mt-2 font-mono text-xs leading-relaxed text-slate-ink">
+                    No sticky notes pinned tonight — check Discord for watch
+                    nights, cosplay drops, and surprise giveaways.
                   </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-electro-line">
-                  {orderedDispatches.map((item) => {
-                    const isGiveaway = item.kind === "GIVEAWAY";
-                    const isEvent = item.kind === "EVENT";
+                  {/* Page curl */}
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      clipPath: "polygon(100% 0, 0 100%, 100% 100%)",
+                    }}
+                    className="pointer-events-none absolute bottom-0 right-0 h-7 w-7 bg-[#C7B6E8]"
+                  />
+                </motion.div>
+              </div>
+            ) : (
+              /* Masonry-style Grid of Interactive Animated Sticky Notes */
+              <div className="relative z-10 grid gap-7 sm:grid-cols-2 items-start">
+                {orderedDispatches.map((item, idx) => {
+                  const style = getStickyStyle(item.kind);
+                  const tilt = NOTE_TILTS[idx % NOTE_TILTS.length];
+                  const isGiveaway = item.kind === "GIVEAWAY";
+                  const isEvent = item.kind === "EVENT";
 
-                    return (
-                      <article key={item.id} className="py-6 first:pt-0 last:pb-0">
-                        <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em]">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 ${
-                              isGiveaway
-                                ? "bg-gold text-obsidian"
-                                : isEvent
-                                  ? "bg-sakura text-paper"
-                                  : "bg-electro text-paper"
-                            }`}
-                          >
-                            {isGiveaway ? (
-                              <Gift className="h-3 w-3" />
-                            ) : isEvent ? (
-                              <CalendarDays className="h-3 w-3" />
-                            ) : (
-                              <Megaphone className="h-3 w-3" />
-                            )}
-                            {isGiveaway
-                              ? "GIVEAWAY"
-                              : isEvent
-                                ? "EVENT"
-                                : "NOTICE"}
-                          </span>
-                          {item.isPinned && (
-                            <span className="border border-gold/70 bg-obsidian px-2 py-0.5 text-gold">
-                              PINNED
-                            </span>
+                  return (
+                    <motion.article
+                      key={item.id}
+                      initial={{ opacity: 0, y: 26, rotate: tilt * 2 }}
+                      whileInView={{ opacity: 1, y: 0, rotate: tilt }}
+                      whileHover={{
+                        y: -8,
+                        rotate: 0,
+                        scale: 1.02,
+                        zIndex: 20,
+                      }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 260,
+                        damping: 20,
+                        delay: Math.min(idx * 0.07, 0.28),
+                      }}
+                      style={{
+                        backgroundColor: style.paper,
+                        boxShadow: "0 16px 32px rgba(0, 0, 0, 0.48)",
+                      }}
+                      className="group relative p-6 pb-8 text-obsidian"
+                    >
+                      {/* Washi tape or glowing pushpin at top */}
+                      {idx % 2 === 0 ? (
+                        <span
+                          aria-hidden="true"
+                          style={{ backgroundColor: style.tape }}
+                          className="pointer-events-none absolute -top-3 left-1/2 h-5 w-20 -translate-x-1/2 -rotate-2 shadow-sm"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          style={{ backgroundColor: style.pinColor }}
+                          className="pointer-events-none absolute -top-2.5 left-1/2 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border-2 border-obsidian shadow-md"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-paper" />
+                        </span>
+                      )}
+
+                      {/* Top Tag Strip */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-obsidian/20 pb-2.5">
+                        <span
+                          style={{
+                            backgroundColor: style.tagBg,
+                            color: style.tagInk,
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em]"
+                        >
+                          {isGiveaway ? (
+                            <Gift className="h-3 w-3" />
+                          ) : isEvent ? (
+                            <CalendarDays className="h-3 w-3" />
+                          ) : (
+                            <Megaphone className="h-3 w-3" />
                           )}
+                          {style.label}
+                          {item.isPinned ? " · PINNED" : ""}
+                        </span>
+
+                        <span className="font-jp text-[11px] font-black text-obsidian/50">
+                          {style.jp}
+                        </span>
+                      </div>
+
+                      <h4 className="mt-3 font-display text-2xl sm:text-[26px] uppercase leading-[0.98] text-obsidian">
+                        {item.title}
+                      </h4>
+
+                      {(item.eventDate || item.eventLocation) && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] font-bold text-obsidian/75">
                           {item.eventDate && (
-                            <span className="inline-flex items-center gap-1 text-paper/90">
-                              <CalendarDays className="h-3.5 w-3.5 text-electro-glow" />
+                            <span className="inline-flex items-center gap-1">
+                              <CalendarDays className="h-3 w-3" />
                               {formatShortDate(item.eventDate)}
                             </span>
                           )}
                           {item.eventLocation && (
-                            <span className="inline-flex items-center gap-1 text-ash">
-                              <MapPin className="h-3.5 w-3.5 text-sakura-soft" />
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3 w-3" />
                               {item.eventLocation}
                             </span>
                           )}
                         </div>
+                      )}
 
-                        <h4 className="mt-2.5 font-display text-2xl sm:text-3xl uppercase leading-tight text-paper">
-                          {item.title}
-                        </h4>
+                      {item.imageUrl && (
+                        <div className="mt-3 -rotate-[0.6deg] border-2 border-paper bg-obsidian p-1 shadow-md">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="block max-h-52 w-full object-contain bg-obsidian"
+                          />
+                        </div>
+                      )}
 
-                        {item.imageUrl && (
-                          <div className="mt-3 max-w-md overflow-hidden border border-electro-bright/70 bg-obsidian">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={item.imageUrl}
-                              alt={item.title}
-                              className="block max-h-64 w-full object-contain bg-obsidian"
-                            />
-                          </div>
-                        )}
+                      <p className="mt-3 text-[13px] font-medium leading-relaxed text-obsidian/88 whitespace-pre-line">
+                        {item.body}
+                      </p>
 
-                        <p className="mt-2.5 text-sm leading-relaxed text-ash whitespace-pre-line">
-                          {item.body}
-                        </p>
+                      {item.ctaUrl && isSafeClientUrl(item.ctaUrl) && (
+                        <div className="mt-4">
+                          <a
+                            href={item.ctaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 border-2 border-obsidian bg-obsidian px-4 py-2 font-display text-sm uppercase tracking-[0.09em] text-paper transition-colors hover:bg-electro"
+                          >
+                            <span>
+                              {item.ctaLabel ||
+                                (isGiveaway ? "Enter Giveaway" : "Open Link")}
+                            </span>
+                            <ArrowUpRight className="h-4 w-4" />
+                          </a>
+                        </div>
+                      )}
 
-                        {item.ctaUrl && isSafeClientUrl(item.ctaUrl) && (
-                          <div className="mt-4">
-                            <a
-                              href={item.ctaUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`inline-flex items-center gap-2 border-2 px-5 py-2.5 font-display text-sm uppercase tracking-[0.09em] transition-transform hover:-translate-y-0.5 ${
-                                isGiveaway
-                                  ? "border-gold bg-gold text-obsidian hover:bg-paper"
-                                  : "border-paper bg-electro text-paper hover:bg-sakura"
-                              }`}
-                            >
-                              <span>
-                                {item.ctaLabel ||
-                                  (isGiveaway ? "Enter Giveaway" : "Open Link")}
-                              </span>
-                              <ArrowUpRight className="h-4 w-4" />
-                            </a>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                      {/* Realistic curled sticky-note bottom-right corner */}
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          backgroundColor: style.fold,
+                          clipPath: "polygon(100% 0, 0 100%, 100% 100%)",
+                        }}
+                        className="pointer-events-none absolute bottom-0 right-0 h-7 w-7 transition-transform duration-200 group-hover:scale-110"
+                      />
+                    </motion.article>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 

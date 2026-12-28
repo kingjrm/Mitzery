@@ -8,11 +8,13 @@ import type {
 } from "@/lib/site-data";
 import { IntroCurtain } from "@/components/ui/IntroCurtain";
 import { ElectroCursor } from "@/components/ui/ElectroCursor";
+import { BgAudioPlayer } from "@/components/ui/BgAudioPlayer";
 import { OmikujiModal } from "@/components/ui/OmikujiEasterEgg";
 import { LiveAnnouncementPopup } from "@/components/ui/LiveAnnouncementPopup";
 import { Navbar } from "@/components/sections/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { AboutSection } from "@/components/sections/AboutSection";
+import { TikTokCarouselSection } from "@/components/sections/TikTokCarouselSection";
 import { ConfessionSection } from "@/components/sections/ConfessionSection";
 import { CommunitySection } from "@/components/sections/CommunitySection";
 import { SocialsSection } from "@/components/sections/SocialsSection";
@@ -156,6 +158,7 @@ export function PublicHubClient({
           onSecretTrigger={() => setOmikujiOpen(true)}
         />
         <AboutSection socialLinks={socialLinks} />
+        <TikTokCarouselSection />
         <ConfessionSection
           submissionsEnabled={settings.submissionsEnabled}
           submissionsPausedMessage={settings.submissionsPausedMessage}
@@ -176,6 +179,7 @@ export function PublicHubClient({
         announcement={visiblePopup}
         onDismiss={dismissPopup}
       />
+      <BgAudioPlayer />
       <OmikujiModal open={omikujiOpen} onClose={() => setOmikujiOpen(false)} />
     </>
   );

@@ -15,8 +15,6 @@ import {
 import { WaxSeal } from "@/components/ui/DangoMark";
 import { MAX_CODENAME_LENGTH, MIN_STORY_LENGTH } from "@/lib/constants";
 
-const DRAFT_KEY = "mitztery_confession_draft_v2";
-
 interface ConfessionSectionProps {
   submissionsEnabled: boolean;
   submissionsPausedMessage: string;
@@ -37,7 +35,6 @@ export function ConfessionSection({
   const [story, setStory] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const startedAtRef = useRef<number>(Date.now());
-  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     codename?: string;
     story?: string;
@@ -45,27 +42,20 @@ export function ConfessionSection({
   const [serverError, setServerError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("writing");
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
   const [revealedSecret, setRevealedSecret] = useState(false);
   const [dailyLimit, setDailyLimit] = useState(3);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [resetAt, setResetAt] = useState<string | null>(null);
 
-  // Restore local draft & fetch anonymous remaining daily quota
+  // Clear any legacy local drafts so the confession form always opens completely blank
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(DRAFT_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { codename?: string; story?: string };
-        if (typeof parsed.codename === "string") setCodename(parsed.codename);
-        if (typeof parsed.story === "string") setStory(parsed.story);
-      }
+      window.localStorage.removeItem("mitztery_confession_draft_v1");
+      window.localStorage.removeItem("mitztery_confession_draft_v2");
     } catch {
       // ignore
-    } finally {
-      setHydrated(true);
-      startedAtRef.current = Date.now();
     }
+    startedAtRef.current = Date.now();
 
     fetch("/api/stories", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -87,44 +77,11 @@ export function ConfessionSection({
       .catch(() => undefined);
   }, []);
 
-  // Auto-save draft locally
-  useEffect(() => {
-    if (!hydrated || phase === "done") return;
-    const handle = window.setTimeout(() => {
-      try {
-        if (!codename && !story) {
-          window.localStorage.removeItem(DRAFT_KEY);
-          setDraftSavedAt(null);
-          return;
-        }
-        window.localStorage.setItem(
-          DRAFT_KEY,
-          JSON.stringify({ codename, story })
-        );
-        setDraftSavedAt(
-          new Date().toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-          })
-        );
-      } catch {
-        // ignore
-      }
-    }, 400);
-    return () => window.clearTimeout(handle);
-  }, [codename, story, hydrated, phase]);
-
   function clearForm() {
     setCodename("");
     setStory("");
     setFieldErrors({});
     setServerError(null);
-    setDraftSavedAt(null);
-    try {
-      window.localStorage.removeItem(DRAFT_KEY);
-    } catch {
-      // ignore
-    }
   }
 
   function validateClient(): boolean {
@@ -188,12 +145,6 @@ export function ConfessionSection({
       }
 
       setReferenceCode(data.referenceCode || "MTZ-SEALED");
-      try {
-        window.localStorage.removeItem(DRAFT_KEY);
-      } catch {
-        // ignore
-      }
-      setDraftSavedAt(null);
 
       if (prefersReduced) {
         setPhase("done");
@@ -531,11 +482,7 @@ export function ConfessionSection({
                             {remainingToday}/{dailyLimit} LEFT TODAY
                           </p>
                         )}
-                        <p>
-                          {draftSavedAt
-                            ? `DRAFT SAVED · ${draftSavedAt}`
-                            : "LOCAL DRAFT AUTO-SAVE"}
-                        </p>
+                        <p>STARTS FRESH · ANONYMOUS</p>
                       </div>
                     </div>
 
