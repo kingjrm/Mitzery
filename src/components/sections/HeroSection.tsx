@@ -83,10 +83,10 @@ export function HeroSection({
 
         {/* MOBILE DEDICATED PORTRAIT STAGE (< lg) — zero text covering her face! */}
         <div className="relative mt-2 h-[330px] sm:h-[390px] w-full overflow-hidden lg:hidden">
-          {/* Ornate Raiden Electro Halo */}
+          {/* Sleek Deep-Violet Electro Backdrop Disc */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 z-0 aspect-square w-[320px] sm:w-[370px] -translate-x-1/2 -translate-y-1/2"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-0 aspect-square w-[285px] sm:w-[335px] -translate-x-1/2 -translate-y-1/2"
           >
             <ElectroHalo />
           </div>
@@ -132,7 +132,7 @@ export function HeroSection({
               ? undefined
               : { x: cursor.x * -0.5, y: cursor.y * -0.4 }
           }
-          className="pointer-events-none hidden lg:block absolute left-1/2 top-[56%] z-0 aspect-square w-[min(74vh,86vw)] -translate-x-1/2 -translate-y-1/2"
+          className="pointer-events-none hidden lg:block absolute left-1/2 top-[56%] z-0 aspect-square w-[min(66vh,78vw)] -translate-x-1/2 -translate-y-1/2"
         >
           <ElectroHalo />
         </motion.div>
