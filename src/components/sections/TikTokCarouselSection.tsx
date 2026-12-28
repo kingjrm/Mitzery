@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -60,43 +60,34 @@ const MITZUKI_REELS: TikTokReel[] = [
 ];
 
 export function TikTokCarouselSection() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [autoAdvance, setAutoAdvance] = useState(false);
+  const [scrolling, setScrolling] = useState(true);
+  const [hovered, setHovered] = useState(false);
   const [muted, setMuted] = useState(true);
-  const [pausedByHover, setPausedByHover] = useState(false);
   const [inView, setInView] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement>(null);
 
-  const count = MITZUKI_REELS.length;
-  const active = MITZUKI_REELS[activeIndex];
-  const prevIndex = (activeIndex - 1 + count) % count;
-  const nextIndex = (activeIndex + 1) % count;
+  const isPaused = !scrolling || hovered;
 
-  useEffect(() => {
-    if (!autoAdvance || pausedByHover) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((i) => (i + 1) % count);
-    }, 18000);
-    return () => window.clearInterval(timer);
-  }, [autoAdvance, pausedByHover, count]);
-
-  function step(delta: -1 | 1) {
-    setActiveIndex((i) => (i + delta + count) % count);
+  function nudge(direction: -1 | 1) {
+    if (!scrollerRef.current) return;
+    scrollerRef.current.scrollBy({
+      left: direction * 340,
+      behavior: "smooth",
+    });
   }
 
-  // TikTok's official player/v1 supports clean muted autoplay + looping inside an iframe
-  const embedSrc = `https://www.tiktok.com/player/v1/${active.id}?autoplay=1&loop=1&muted=${muted ? 1 : 0}&rel=0&music_info=0&description=0`;
+  // Seamless infinite horizontal loop: 2 copies of the verified reels
+  const trackItems = [...MITZUKI_REELS, ...MITZUKI_REELS];
 
   return (
     <motion.section
       id="reels"
       onViewportEnter={() => setInView(true)}
-      viewport={{ once: true, amount: 0.15 }}
-      onMouseEnter={() => setPausedByHover(true)}
-      onMouseLeave={() => setPausedByHover(false)}
-      className="relative overflow-hidden border-b-2 border-electro-line bg-obsidian py-24 text-paper lg:py-28"
+      viewport={{ once: true, amount: 0.1 }}
+      className="relative overflow-hidden border-b-2 border-electro-line bg-obsidian py-20 text-paper lg:py-24"
       style={{
         backgroundImage:
-          "radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.24), #0D0A14 62%)",
+          "radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.24), #0D0A14 62%)",
       }}
     >
       <div
@@ -104,14 +95,14 @@ export function TikTokCarouselSection() {
         className="halftone-electro pointer-events-none absolute inset-0 opacity-15"
       />
 
+      {/* Section Header */}
       <div className="relative z-10 mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
-        {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-6 border-b-2 border-electro-line pb-7">
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-gold">
               REELS // @MITZUKI.EXE · 動画記録
             </p>
-            <h2 className="mt-2 font-display text-[clamp(3rem,7.2vw,5.8rem)] uppercase leading-[0.9] text-paper">
+            <h2 className="mt-2 font-display text-[clamp(3rem,7.2vw,5.6rem)] uppercase leading-[0.9] text-paper">
               TIKTOK{" "}
               <span className="inline-block -skew-x-6 bg-sakura px-4 py-1 text-paper">
                 SPOTLIGHT
@@ -141,23 +132,23 @@ export function TikTokCarouselSection() {
 
             <button
               type="button"
-              onClick={() => setAutoAdvance((v) => !v)}
-              aria-pressed={autoAdvance}
+              onClick={() => setScrolling((s) => !s)}
+              aria-pressed={scrolling}
               className={`inline-flex items-center gap-1.5 border px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] transition-colors ${
-                autoAdvance
+                scrolling
                   ? "border-gold bg-gold text-obsidian"
                   : "border-electro-line bg-euthymia text-ash hover:border-gold hover:text-paper"
               }`}
             >
-              {autoAdvance ? (
+              {scrolling ? (
                 <>
                   <Pause className="h-3.5 w-3.5" />
-                  Auto-Slide ON
+                  Auto-Scroll ON
                 </>
               ) : (
                 <>
                   <Play className="h-3.5 w-3.5" />
-                  Auto-Slide
+                  Auto-Scroll PAUSED
                 </>
               )}
             </button>
@@ -165,16 +156,16 @@ export function TikTokCarouselSection() {
             <div className="flex items-center gap-1.5 pl-1">
               <button
                 type="button"
-                onClick={() => step(-1)}
-                aria-label="Previous TikTok video"
+                onClick={() => nudge(-1)}
+                aria-label="Scroll reels left"
                 className="inline-flex h-9 w-9 items-center justify-center border-2 border-electro-line bg-euthymia text-paper hover:border-gold hover:text-gold transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                onClick={() => step(1)}
-                aria-label="Next TikTok video"
+                onClick={() => nudge(1)}
+                aria-label="Scroll reels right"
                 className="inline-flex h-9 w-9 items-center justify-center border-2 border-electro-line bg-euthymia text-paper hover:border-gold hover:text-gold transition-colors"
               >
                 <ArrowRight className="h-4 w-4" />
@@ -182,132 +173,93 @@ export function TikTokCarouselSection() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* 3-Card Stage Carousel */}
-        <div className="mt-12 grid items-center gap-6 lg:grid-cols-12">
-          {/* Left Side Preview Deck */}
-          <button
-            type="button"
-            onClick={() => setActiveIndex(prevIndex)}
-            className="hidden lg:flex lg:col-span-3 flex-col justify-between border border-electro-line bg-euthymia/70 p-6 text-left opacity-70 -rotate-2 transition-all hover:opacity-100 hover:rotate-0 hover:border-electro-bright h-[380px]"
-          >
-            <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
-                PREV · {String(prevIndex + 1).padStart(2, "0")}
-              </span>
-              <p className="mt-3 font-display text-3xl uppercase leading-none text-paper">
-                {MITZUKI_REELS[prevIndex].tag}
-              </p>
-              <p className="mt-3 font-mono text-xs leading-relaxed text-ash">
-                {MITZUKI_REELS[prevIndex].caption}
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-electro-glow">
-              <ArrowLeft className="h-4 w-4" />
-              Play Previous
-            </span>
-          </button>
+      {/* Full-Bleed Continuous Horizontal Auto-Scrolling Video Carousel */}
+      <div
+        ref={scrollerRef}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className="relative z-10 mt-10 w-full overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {/* Soft left & right edge fades */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-20 bg-gradient-to-r from-obsidian to-transparent md:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-20 bg-gradient-to-l from-obsidian to-transparent md:block"
+        />
 
-          {/* Center Active Auto-Playing Video Frame */}
-          <div className="lg:col-span-6 flex flex-col items-center">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${active.id}-${muted ? "m" : "s"}`}
-                initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: -12 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-[356px] border-2 border-paper bg-void shadow-[14px_14px_0px_#7c3aed]"
+        <div
+          style={{
+            animationPlayState: isPaused ? "paused" : "running",
+            animationDuration: "48s",
+          }}
+          className="animate-marquee flex w-max gap-6 px-5 sm:px-8"
+        >
+          {trackItems.map((reel, idx) => {
+            const embedSrc = `https://www.tiktok.com/player/v1/${reel.id}?autoplay=1&loop=1&muted=${
+              muted ? 1 : 0
+            }&controls=1&rel=0&music_info=0&description=0`;
+
+            return (
+              <article
+                key={`${reel.id}-${idx}`}
+                className="group relative flex w-[260px] sm:w-[290px] shrink-0 flex-col border-2 border-electro-line bg-euthymia shadow-[8px_8px_0px_#7c3aed] transition-transform duration-200 hover:-translate-y-1.5 hover:border-gold"
               >
-                <div className="flex items-center justify-between border-b-2 border-electro-line bg-euthymia px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-                  <span className="text-gold truncate">{active.tag}</span>
-                  <span className="text-electro-glow shrink-0">
-                    {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                    {String(count).padStart(2, "0")}
+                {/* Top Label Bar */}
+                <div className="flex items-center justify-between gap-2 border-b-2 border-electro-line bg-obsidian px-3 py-2 font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
+                  <span className="truncate text-gold">{reel.tag}</span>
+                  <span className="shrink-0 text-electro-glow">
+                    {String((idx % MITZUKI_REELS.length) + 1).padStart(2, "0")}
                   </span>
                 </div>
 
-                <div className="relative aspect-[9/16] max-h-[580px] w-full overflow-hidden bg-void">
+                {/* Vertical 9:16 Auto-Playing TikTok Embed */}
+                <div className="relative aspect-[9/16] w-full overflow-hidden bg-void">
                   {inView ? (
                     <iframe
                       src={embedSrc}
-                      title={active.caption}
+                      title={reel.caption}
                       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                       allowFullScreen
                       loading="lazy"
                       className="h-full w-full border-0"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center p-6 text-center font-mono text-xs text-ash">
-                      Scroll into view to auto-play Mitzuki&rsquo;s TikTok reel
+                    <div className="flex h-full items-center justify-center p-5 text-center font-mono text-[11px] text-ash">
+                      Loading reel...
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-3 border-t-2 border-electro-line bg-euthymia px-4 py-3">
-                  <p className="text-xs text-paper/90 line-clamp-1">
-                    {active.caption}
+                {/* Caption & Direct TikTok Link */}
+                <div className="flex items-center justify-between gap-2.5 border-t-2 border-electro-line bg-obsidian px-3.5 py-2.5">
+                  <p className="truncate text-[11px] text-paper/90">
+                    {reel.caption}
                   </p>
                   <a
-                    href={active.url}
+                    href={reel.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold uppercase text-gold hover:underline"
+                    className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] font-bold uppercase text-gold hover:underline"
                   >
-                    <span>TikTok</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <span>Open</span>
+                    <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          {/* Right Side Preview Deck */}
-          <button
-            type="button"
-            onClick={() => setActiveIndex(nextIndex)}
-            className="hidden lg:flex lg:col-span-3 flex-col justify-between border border-electro-line bg-euthymia/70 p-6 text-left opacity-70 rotate-2 transition-all hover:opacity-100 hover:rotate-0 hover:border-electro-bright h-[380px]"
-          >
-            <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
-                NEXT · {String(nextIndex + 1).padStart(2, "0")}
-              </span>
-              <p className="mt-3 font-display text-3xl uppercase leading-none text-paper">
-                {MITZUKI_REELS[nextIndex].tag}
-              </p>
-              <p className="mt-3 font-mono text-xs leading-relaxed text-ash">
-                {MITZUKI_REELS[nextIndex].caption}
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-electro-glow">
-              Play Next
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </button>
-        </div>
-
-        {/* Bottom Selector Strip */}
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
-          {MITZUKI_REELS.map((reel, idx) => {
-            const isActive = idx === activeIndex;
-            return (
-              <button
-                key={reel.id}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                className={`border px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] transition-colors ${
-                  isActive
-                    ? "border-gold bg-electro text-paper"
-                    : "border-electro-line bg-euthymia text-ash hover:border-electro-bright hover:text-paper"
-                }`}
-              >
-                {String(idx + 1).padStart(2, "0")} ·{" "}
-                {reel.tag.replace("PINNED · ", "")}
-              </button>
+              </article>
             );
           })}
         </div>
       </div>
+
+      {/* Subtle hint */}
+      <p className="relative z-10 mt-5 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-ash/75">
+        Hover any video to pause · Tap Sound On or Open to watch directly on TikTok
+      </p>
     </motion.section>
   );
 }
