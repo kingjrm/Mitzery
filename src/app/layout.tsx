@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
   Anton,
-  Cherry_Bomb_One,
+  Cinzel,
   Noto_Serif_JP,
   Space_Grotesk,
   Space_Mono,
@@ -16,10 +16,10 @@ const anton = Anton({
   display: "swap",
 });
 
-const cherryBomb = Cherry_Bomb_One({
+const cinzel = Cinzel({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-cherry-bomb",
+  weight: ["700", "900"],
+  variable: "--font-cinzel",
   display: "swap",
 });
 
@@ -111,7 +111,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anton.variable} ${cherryBomb.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
+      className={`${anton.variable} ${cinzel.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
     >
       <body className="min-h-screen bg-obsidian text-paper font-sans antialiased">
         <div
