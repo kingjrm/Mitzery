@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
   Anton,
-  Cinzel,
+  DynaPuff,
   Noto_Serif_JP,
   Space_Grotesk,
   Space_Mono,
@@ -16,10 +16,10 @@ const anton = Anton({
   display: "swap",
 });
 
-const cinzel = Cinzel({
+const dynaPuff = DynaPuff({
   subsets: ["latin"],
-  weight: ["700", "900"],
-  variable: "--font-cinzel",
+  weight: ["700"],
+  variable: "--font-dynapuff",
   display: "swap",
 });
 
@@ -111,7 +111,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anton.variable} ${cinzel.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
+      className={`${anton.variable} ${dynaPuff.variable} ${notoSerifJp.variable} ${spaceMono.variable} ${spaceGrotesk.variable}`}
     >
       <body className="min-h-screen bg-obsidian text-paper font-sans antialiased">
         <div

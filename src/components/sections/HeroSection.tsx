@@ -158,9 +158,9 @@ export function HeroSection({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[62px] z-10 justify-center select-none overflow-visible px-4"
+          className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[56px] z-10 justify-center select-none overflow-visible px-4"
         >
-          <MitzukiBubbleTitle className="h-auto w-[min(78vw,920px)]" />
+          <MitzukiBubbleTitle className="h-auto w-[min(74vw,840px)]" />
         </div>
 
         <motion.div
