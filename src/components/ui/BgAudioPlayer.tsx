@@ -10,7 +10,8 @@ import { Volume2, VolumeX } from "lucide-react";
  * traditional Japanese Hirajoshi / Insen pentatonic scales (koto plucks,
  * airy shakuhachi-style lead, subtle shrine drone, and feedback echo).
  */
-const CUSTOM_BGM_URL = process.env.NEXT_PUBLIC_BGM_URL?.trim() || "";
+const CUSTOM_BGM_URL =
+  process.env.NEXT_PUBLIC_BGM_URL?.trim() || "/audio/InazumaTheme.mp3";
 
 // D Hirajoshi / Insen melody motif frequencies (original sequence, Hz)
 const KOTO_PATTERNS: number[][] = [
