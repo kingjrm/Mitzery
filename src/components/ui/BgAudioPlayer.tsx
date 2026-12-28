@@ -5,28 +5,48 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 
 /**
- * Cozy-mysterious Inazuma night shrine ambient soundscape powered by the
- * Web Audio API (zero external MP3 dependency, never 404s, instant load).
- * Plays a soft Insen-scale Japanese pentatonic pad + delicate distant chimes.
+ * Plays `NEXT_PUBLIC_BGM_URL` (an audio file URL the owner supplies) when set;
+ * otherwise synthesizes an original Inazuma-inspired ambient piece in the
+ * traditional Japanese Hirajoshi / Insen pentatonic scales (koto plucks,
+ * airy shakuhachi-style lead, subtle shrine drone, and feedback echo).
  */
-const INSEN_FREQUENCIES = [293.66, 311.13, 392.0, 440.0, 523.25, 587.33, 622.25];
+const CUSTOM_BGM_URL = process.env.NEXT_PUBLIC_BGM_URL?.trim() || "";
+
+// D Hirajoshi / Insen melody motif frequencies (original sequence, Hz)
+const KOTO_PATTERNS: number[][] = [
+  [293.66, 329.63, 392.0, 440.0, 587.33, 440.0, 392.0, 329.63],
+  [293.66, 311.13, 392.0, 440.0, 523.25, 440.0, 392.0, 311.13],
+  [220.0, 293.66, 329.63, 440.0, 587.33, 523.25, 440.0, 329.63],
+];
+
+const FLUTE_PHRASE: Array<{ freq: number; beat: number; len: number }> = [
+  { freq: 587.33, beat: 0, len: 2.8 },
+  { freq: 523.25, beat: 3.5, len: 1.6 },
+  { freq: 440.0, beat: 5.5, len: 3.2 },
+  { freq: 392.0, beat: 9.5, len: 1.8 },
+  { freq: 440.0, beat: 12.0, len: 2.6 },
+  { freq: 311.13, beat: 15.2, len: 2.8 },
+  { freq: 293.66, beat: 18.5, len: 3.8 },
+];
 
 export function BgAudioPlayer() {
   const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.32);
+  const [volume, setVolume] = useState(0.38);
   const [showSlider, setShowSlider] = useState(false);
 
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
-  const chimeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const droneOscsRef = useRef<OscillatorNode[]>([]);
+  const timersRef = useRef<Array<ReturnType<typeof setInterval>>>([]);
+  const oscsRef = useRef<OscillatorNode[]>([]);
 
-  function stopSynth() {
-    if (chimeTimerRef.current) {
-      clearInterval(chimeTimerRef.current);
-      chimeTimerRef.current = null;
+  function stopAll() {
+    if (audioElRef.current) {
+      audioElRef.current.pause();
     }
-    droneOscsRef.current.forEach((osc) => {
+    timersRef.current.forEach((t) => clearInterval(t));
+    timersRef.current = [];
+    oscsRef.current.forEach((osc) => {
       try {
         osc.stop();
         osc.disconnect();
@@ -34,18 +54,7 @@ export function BgAudioPlayer() {
         // already stopped
       }
     });
-    droneOscsRef.current = [];
-    if (masterRef.current && ctxRef.current) {
-      try {
-        masterRef.current.gain.setTargetAtTime(
-          0.0001,
-          ctxRef.current.currentTime,
-          0.12
-        );
-      } catch {
-        // ignore
-      }
-    }
+    oscsRef.current = [];
     if (ctxRef.current) {
       void ctxRef.current.close().catch(() => undefined);
       ctxRef.current = null;
@@ -53,9 +62,31 @@ export function BgAudioPlayer() {
     }
   }
 
-  function startSynth() {
+  function startCustomAudio(): boolean {
+    if (!CUSTOM_BGM_URL) return false;
     try {
-      stopSynth();
+      let el = audioElRef.current;
+      if (!el) {
+        el = new Audio(CUSTOM_BGM_URL);
+        el.loop = true;
+        el.preload = "auto";
+        audioElRef.current = el;
+      }
+      el.volume = Math.min(1, Math.max(0.05, volume));
+      void el.play().catch(() => {
+        // Fall back smoothly to procedural synth if the URL cannot play
+        startInazumaSynth();
+      });
+      setPlaying(true);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function startInazumaSynth() {
+    try {
+      stopAll();
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
@@ -66,74 +97,167 @@ export function BgAudioPlayer() {
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
       master.gain.exponentialRampToValueAtTime(
-        Math.max(0.001, volume * 0.4),
-        ctx.currentTime + 1.1
+        Math.max(0.001, volume * 0.55),
+        ctx.currentTime + 1.0
       );
       master.connect(ctx.destination);
       masterRef.current = master;
 
-      // Soft warm low-pass filter for mysterious velvet tone
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(620, ctx.currentTime);
-      filter.connect(master);
+      // Subtle atmospheric echo/reverb bus (distant mountain temple feel)
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.setValueAtTime(0.38, ctx.currentTime);
+      const feedback = ctx.createGain();
+      feedback.gain.setValueAtTime(0.36, ctx.currentTime);
+      const wetFilter = ctx.createBiquadFilter();
+      wetFilter.type = "lowpass";
+      wetFilter.frequency.setValueAtTime(1600, ctx.currentTime);
+      const wetGain = ctx.createGain();
+      wetGain.gain.setValueAtTime(0.34, ctx.currentTime);
 
-      // Gentle shrine pad chord (D3 + A3 + Eb4 faint detune)
-      const droneFreqs = [146.83, 220.0, 293.66];
-      const droneGain = ctx.createGain();
-      droneGain.gain.setValueAtTime(0.16, ctx.currentTime);
-      droneGain.connect(filter);
+      delay.connect(wetFilter);
+      wetFilter.connect(feedback);
+      feedback.connect(delay);
+      wetFilter.connect(wetGain);
+      wetGain.connect(master);
 
-      droneFreqs.forEach((freq, idx) => {
+      const sendBus = ctx.createGain();
+      sendBus.connect(master);
+      sendBus.connect(delay);
+
+      // Warm low-pass pad drone (D2 + A2 + D3)
+      const padFilter = ctx.createBiquadFilter();
+      padFilter.type = "lowpass";
+      padFilter.frequency.setValueAtTime(420, ctx.currentTime);
+      const padGain = ctx.createGain();
+      padGain.gain.setValueAtTime(0.14, ctx.currentTime);
+      padFilter.connect(padGain);
+      padGain.connect(master);
+
+      [73.42, 110.0, 146.83].forEach((freq, i) => {
         const osc = ctx.createOscillator();
-        osc.type = idx === 1 ? "triangle" : "sine";
+        osc.type = i === 1 ? "triangle" : "sine";
         osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        osc.detune.setValueAtTime(idx === 2 ? 4 : idx === 0 ? -3 : 0, ctx.currentTime);
-        osc.connect(droneGain);
+        osc.detune.setValueAtTime(i === 2 ? 3 : -2, ctx.currentTime);
+        osc.connect(padFilter);
         osc.start();
-        droneOscsRef.current.push(osc);
+        oscsRef.current.push(osc);
       });
 
-      // Delicate distant wind-chime / koto-like pentatonic notes
-      const playChime = () => {
+      // Plucked koto arpeggio voice
+      const pluckKoto = (freq: number, startAt: number, accent = 1) => {
         const currentCtx = ctxRef.current;
-        const currentMaster = masterRef.current;
-        if (!currentCtx || !currentMaster || currentCtx.state !== "running") return;
+        if (!currentCtx || currentCtx.state !== "running") return;
 
-        const now = currentCtx.currentTime;
-        const freq =
-          INSEN_FREQUENCIES[Math.floor(Math.random() * INSEN_FREQUENCIES.length)];
         const osc = currentCtx.createOscillator();
-        const overtone = currentCtx.createOscillator();
+        const harmonic = currentCtx.createOscillator();
+        const kotoFilter = currentCtx.createBiquadFilter();
+        const env = currentCtx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, startAt);
+        harmonic.type = "sawtooth";
+        harmonic.frequency.setValueAtTime(freq * 2, startAt);
+
+        const harmGain = currentCtx.createGain();
+        harmGain.gain.setValueAtTime(0.12, startAt);
+
+        // Quick bright attack settling into warm wooden decay
+        kotoFilter.type = "lowpass";
+        kotoFilter.frequency.setValueAtTime(2800, startAt);
+        kotoFilter.frequency.exponentialRampToValueAtTime(520, startAt + 1.4);
+
+        env.gain.setValueAtTime(0.0001, startAt);
+        env.gain.exponentialRampToValueAtTime(0.22 * accent, startAt + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.0001, startAt + 2.1);
+
+        osc.connect(kotoFilter);
+        harmonic.connect(harmGain);
+        harmGain.connect(kotoFilter);
+        kotoFilter.connect(env);
+        env.connect(sendBus);
+
+        osc.start(startAt);
+        harmonic.start(startAt);
+        osc.stop(startAt + 2.2);
+        harmonic.stop(startAt + 2.2);
+      };
+
+      // Airy shakuhachi-style flute phrase voice with soft vibrato
+      const playFlute = (freq: number, startAt: number, dur: number) => {
+        const currentCtx = ctxRef.current;
+        if (!currentCtx || currentCtx.state !== "running") return;
+
+        const osc = currentCtx.createOscillator();
+        const lfo = currentCtx.createOscillator();
+        const lfoGain = currentCtx.createGain();
+        const fluteFilter = currentCtx.createBiquadFilter();
         const env = currentCtx.createGain();
 
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now);
-        overtone.type = "triangle";
-        overtone.frequency.setValueAtTime(freq * 2, now);
+        osc.frequency.setValueAtTime(freq, startAt);
+        // Gentle expressive pitch bend into the note
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.992, startAt);
+        osc.frequency.exponentialRampToValueAtTime(freq, startAt + 0.16);
 
-        const overtoneGain = currentCtx.createGain();
-        overtoneGain.gain.setValueAtTime(0.06, now);
+        lfo.type = "sine";
+        lfo.frequency.setValueAtTime(5.1, startAt);
+        lfoGain.gain.setValueAtTime(3.2, startAt);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
 
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+        fluteFilter.type = "bandpass";
+        fluteFilter.frequency.setValueAtTime(freq * 1.15, startAt);
+        fluteFilter.Q.setValueAtTime(1.1, startAt);
 
-        osc.connect(env);
-        overtone.connect(overtoneGain);
-        overtoneGain.connect(env);
-        env.connect(currentMaster);
+        env.gain.setValueAtTime(0.0001, startAt);
+        env.gain.exponentialRampToValueAtTime(0.24, startAt + 0.42);
+        env.gain.exponentialRampToValueAtTime(0.14, startAt + dur * 0.7);
+        env.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
 
-        osc.start(now);
-        overtone.start(now);
-        osc.stop(now + 3.6);
-        overtone.stop(now + 3.6);
+        osc.connect(fluteFilter);
+        fluteFilter.connect(env);
+        env.connect(sendBus);
+
+        osc.start(startAt);
+        lfo.start(startAt);
+        osc.stop(startAt + dur + 0.1);
+        lfo.stop(startAt + dur + 0.1);
       };
 
-      playChime();
-      chimeTimerRef.current = setInterval(() => {
-        if (Math.random() > 0.28) playChime();
-      }, 2800);
+      // Schedule koto cycle (~60 BPM eighth-notes)
+      let patternIdx = 0;
+      let stepIdx = 0;
+      const runKotoStep = () => {
+        const currentCtx = ctxRef.current;
+        if (!currentCtx || currentCtx.state !== "running") return;
+        const pattern = KOTO_PATTERNS[patternIdx % KOTO_PATTERNS.length];
+        const freq = pattern[stepIdx % pattern.length];
+        pluckKoto(freq, currentCtx.currentTime, stepIdx === 0 ? 1.15 : 0.8);
+        if (stepIdx === 0) {
+          pluckKoto(freq / 2, currentCtx.currentTime, 0.75);
+        }
+        stepIdx += 1;
+        if (stepIdx >= pattern.length) {
+          stepIdx = 0;
+          patternIdx += 1;
+        }
+      };
+
+      // Schedule sweeping flute phrase loop
+      const scheduleFlutePhrase = () => {
+        const currentCtx = ctxRef.current;
+        if (!currentCtx || currentCtx.state !== "running") return;
+        const base = currentCtx.currentTime + 0.4;
+        FLUTE_PHRASE.forEach((n) => {
+          playFlute(n.freq, base + n.beat * 0.72, n.len * 0.72);
+        });
+      };
+
+      runKotoStep();
+      scheduleFlutePhrase();
+
+      timersRef.current.push(setInterval(runKotoStep, 680));
+      timersRef.current.push(setInterval(scheduleFlutePhrase, 18000));
 
       setPlaying(true);
     } catch {
@@ -143,17 +267,20 @@ export function BgAudioPlayer() {
 
   function toggle() {
     if (playing) {
-      stopSynth();
+      stopAll();
       setPlaying(false);
-    } else {
-      startSynth();
+    } else if (!startCustomAudio()) {
+      startInazumaSynth();
     }
   }
 
   useEffect(() => {
+    if (audioElRef.current) {
+      audioElRef.current.volume = Math.min(1, Math.max(0.05, volume));
+    }
     if (masterRef.current && ctxRef.current && playing) {
       masterRef.current.gain.setTargetAtTime(
-        Math.max(0.001, volume * 0.4),
+        Math.max(0.001, volume * 0.55),
         ctxRef.current.currentTime,
         0.08
       );
@@ -161,7 +288,7 @@ export function BgAudioPlayer() {
   }, [volume, playing]);
 
   useEffect(() => {
-    return () => stopSynth();
+    return () => stopAll();
   }, []);
 
   return (
@@ -174,7 +301,7 @@ export function BgAudioPlayer() {
         type="button"
         onClick={toggle}
         aria-pressed={playing}
-        aria-label={playing ? "Mute ambient shrine sound" : "Play ambient shrine sound"}
+        aria-label={playing ? "Mute Inazuma-inspired audio" : "Play Inazuma-inspired audio"}
         className={`group flex items-center gap-2.5 border-2 px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-colors shadow-[4px_4px_0px_#0d0a14] ${
           playing
             ? "border-gold bg-euthymia text-gold"
@@ -187,7 +314,7 @@ export function BgAudioPlayer() {
           <VolumeX className="h-3.5 w-3.5 shrink-0" />
         )}
         <span className="hidden sm:inline">
-          {playing ? "Shrine Audio" : "Sound Off"}
+          {playing ? "Inazuma Theme" : "Play Theme"}
         </span>
         {playing && (
           <span aria-hidden="true" className="flex items-end gap-[2px] h-3">
