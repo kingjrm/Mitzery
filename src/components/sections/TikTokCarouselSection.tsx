@@ -244,7 +244,7 @@ export function TikTokCarouselSection() {
 
       {/* Horizontal Auto-Sliding Stage: ALL cards mount once (staggered) and stay PLAYING live! */}
       <div className="relative z-10 mt-10 mx-auto max-w-[1440px] px-4 sm:px-8">
-        <div className="relative mx-auto flex h-[545px] sm:h-[585px] items-center justify-center overflow-hidden">
+        <div className="relative mx-auto flex h-[645px] sm:h-[668px] items-center justify-center overflow-hidden">
           {MITZUKI_REELS.map((reel, idx) => {
             const offset = getCircularOffset(idx, activeIndex);
             const absOffset = Math.abs(offset);
@@ -265,10 +265,10 @@ export function TikTokCarouselSection() {
             const isFrameReady = Boolean(loadedKeys[embedKey]);
             const embedSrc = `https://www.tiktok.com/player/v1/${reel.id}?autoplay=1&loop=1&muted=${
               reelMuted ? 1 : 0
-            }&controls=1&rel=0&music_info=0&description=0`;
+            }&controls=1&rel=0&music_info=0&description=0&timestamp=0&fullscreen_button=0`;
 
-            const translateX = offset * 305;
-            const scale = isActive ? 1 : absOffset === 1 ? 0.85 : 0.7;
+            const translateX = offset * 342;
+            const scale = isActive ? 1 : absOffset === 1 ? 0.84 : 0.68;
             const opacity = isActive ? 1 : absOffset === 1 ? 0.85 : isVisible ? 0.42 : 0;
             const zIndex = isActive ? 30 : absOffset === 1 ? 20 : absOffset === 2 ? 10 : 0;
 
@@ -290,7 +290,7 @@ export function TikTokCarouselSection() {
                   zIndex,
                   pointerEvents: isVisible ? "auto" : "none",
                 }}
-                className={`absolute flex w-[272px] sm:w-[300px] flex-col border-2 bg-euthymia transition-colors ${
+                className={`absolute flex w-[312px] sm:w-[328px] flex-col border-2 bg-euthymia transition-colors ${
                   isActive
                     ? "border-paper shadow-[14px_14px_0px_#7c3aed]"
                     : "border-electro-line hover:border-gold"
@@ -347,12 +347,14 @@ export function TikTokCarouselSection() {
                       key={embedKey}
                       src={embedSrc}
                       title={reel.caption}
+                      scrolling="no"
                       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                       allowFullScreen
                       onLoad={() =>
                         setLoadedKeys((prev) => ({ ...prev, [embedKey]: true }))
                       }
-                      className={`relative z-10 h-full w-full border-0 transition-opacity duration-300 ${
+                      style={{ overflow: "hidden", scrollbarWidth: "none" }}
+                      className={`relative z-10 block h-full w-full overflow-hidden border-0 transition-opacity duration-300 ${
                         isFrameReady ? "opacity-100" : "opacity-0"
                       }`}
                     />
