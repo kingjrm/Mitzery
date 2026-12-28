@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { WaxSeal } from "@/components/ui/DangoMark";
 import { MitzukiBubbleTitle } from "@/components/ui/MitzukiBubbleTitle";
 import { ElectroHalo } from "@/components/ui/ElectroHalo";
+import { HeroBackdropArt } from "@/components/ui/HeroBackdropArt";
 
 interface HeroSectionProps {
   greeting: string;
@@ -17,9 +18,12 @@ interface HeroSectionProps {
 const PETALS = [
   { left: "10%", delay: "0s", duration: "13s", size: "h-2.5 w-4" },
   { left: "26%", delay: "3.5s", duration: "16s", size: "h-2 w-3.5" },
-  { left: "70%", delay: "1.8s", duration: "14s", size: "h-3 w-4.5" },
-  { left: "84%", delay: "5s", duration: "17s", size: "h-2 w-3" },
+  { left: "42%", delay: "6.2s", duration: "18s", size: "h-2 w-3" },
+  { left: "68%", delay: "1.8s", duration: "14s", size: "h-3 w-4.5" },
+  { left: "78%", delay: "4.4s", duration: "15.5s", size: "h-2 w-3.5" },
+  { left: "86%", delay: "5.2s", duration: "17s", size: "h-2 w-3" },
   { left: "92%", delay: "2.4s", duration: "15s", size: "h-2.5 w-4" },
+  { left: "16%", delay: "7.8s", duration: "19s", size: "h-2 w-3" },
 ];
 
 export function HeroSection({
@@ -56,6 +60,9 @@ export function HeroSection({
         onMouseMove={handleMove}
         className="hero-jagged relative flex min-h-[100svh] flex-col overflow-hidden bg-paper text-obsidian pt-[66px] lg:h-[100svh] lg:min-h-[620px] lg:max-h-[960px] lg:justify-end lg:pt-0"
       >
+        {/* Soft Japanese editorial background details preserving crisp white paper */}
+        <HeroBackdropArt />
+
         {/* Falling Sakura Petals */}
         {!prefersReduced && (
           <div
