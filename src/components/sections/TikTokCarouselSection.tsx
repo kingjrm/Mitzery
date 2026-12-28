@@ -411,10 +411,6 @@ export function TikTokCarouselSection() {
           })}
         </div>
       </div>
-
-      <p className="relative z-10 mt-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-ash/75">
-        All reels auto-play &amp; slide horizontally · Tap any side reel to focus or click Sound On
-      </p>
     </section>
   );
 }
