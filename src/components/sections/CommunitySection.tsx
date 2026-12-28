@@ -195,6 +195,28 @@ export function CommunitySection({
                     <p className="mt-2 text-sm leading-relaxed text-slate-ink whitespace-pre-line">
                       {item.body}
                     </p>
+                    {item.ctaUrl && (
+                      <div className="mt-4">
+                        <a
+                          href={item.ctaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex items-center gap-2 border-2 border-obsidian px-4 py-2 font-display text-sm uppercase tracking-[0.09em] transition-transform hover:-translate-y-0.5 ${
+                            item.kind === "GIVEAWAY"
+                              ? "bg-electro text-paper hover:bg-obsidian"
+                              : "bg-obsidian text-paper hover:bg-electro"
+                          }`}
+                        >
+                          <span>
+                            {item.ctaLabel ||
+                              (item.kind === "GIVEAWAY"
+                                ? "Enter Giveaway"
+                                : "Open Link")}
+                          </span>
+                          <ArrowUpRight className="h-4 w-4" />
+                        </a>
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>

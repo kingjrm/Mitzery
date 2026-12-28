@@ -134,7 +134,7 @@ export function LiveAnnouncementPopup({
               </p>
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t-2 border-obsidian pt-5">
-                {announcement.ctaUrl && announcement.ctaLabel ? (
+                {announcement.ctaUrl ? (
                   <a
                     href={announcement.ctaUrl}
                     target="_blank"
@@ -146,7 +146,10 @@ export function LiveAnnouncementPopup({
                         : "bg-obsidian text-paper hover:bg-electro"
                     }`}
                   >
-                    <span>{announcement.ctaLabel}</span>
+                    <span>
+                      {announcement.ctaLabel ||
+                        (isGiveaway ? "Enter Giveaway" : "Open Link")}
+                    </span>
                     <ArrowUpRight className="h-4 w-4" />
                   </a>
                 ) : (

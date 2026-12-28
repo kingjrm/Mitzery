@@ -1656,9 +1656,13 @@ export function AdminDashboardClient({
                       {annForm.body ||
                         "Visitors on the main site will instantly see this popup the moment you publish it."}
                     </p>
-                    {annForm.ctaLabel && (
+                    {(annForm.ctaLabel || annForm.ctaUrl) && (
                       <span className="mt-4 inline-block border-2 border-obsidian bg-electro px-4 py-1.5 font-display text-sm uppercase text-paper">
-                        {annForm.ctaLabel} ↗
+                        {annForm.ctaLabel ||
+                          (annForm.kind === "GIVEAWAY"
+                            ? "Enter Giveaway"
+                            : "Open Link")}{" "}
+                        ↗
                       </span>
                     )}
                   </div>
